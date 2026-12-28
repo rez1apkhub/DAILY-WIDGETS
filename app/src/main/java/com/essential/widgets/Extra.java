@@ -21,7 +21,7 @@ public abstract class Extra extends Base {
     static final String[] LABELS={"Calendar","Battery","Device monitor","Quick controls","Sticky note","Countdown","Photo frame","Islamic / Tasbih","Water & activity","Budget","Network","Daily inspiration","App shortcuts","Smart dashboard","World clock","Music controls","Analog clock"};
     static final String ACTION="com.essential.widgets.EXTRA_ACTION";
     abstract int kind();
-    public static class CalendarCard extends Extra{int kind(){return 0;}}
+    public static class CalendarCard extends CalendarWidget {}
     public static class BatteryCard extends Extra{int kind(){return 1;}}
     public static class DeviceCard extends Extra{int kind(){return 2;}}
     public static class ControlsCard extends Extra{int kind(){return 3;}}
@@ -54,11 +54,6 @@ public abstract class Extra extends Base {
         String value="",detail="";
         int size=bounded(c,widgetId,"fontSize",22,12,32);
         switch(k){
-            case 0:
-                LocalDate d=LocalDate.now();
-                value=d.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.getDefault()));
-                detail=BanglaDate.format(d)+" · "+HijrahDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))+" AH";
-                if(h>=190&&w>=180){size=12;value=month(d);detail=d.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.getDefault()))+" · "+detail;}break;
             case 1:
                 value=battery(c);
                 Intent b=c.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -122,12 +117,6 @@ public abstract class Extra extends Base {
         v.setTextViewText(R.id.extra_detail,detail);
         v.setViewVisibility(R.id.extra_detail,detail.isEmpty()?View.GONE:View.VISIBLE);
         return v;
-    }
-    static String month(LocalDate date){
-        LocalDate first=date.withDayOfMonth(1);StringBuilder s=new StringBuilder("Mo Tu We Th Fr Sa Su\n");
-        for(int i=1;i<first.getDayOfWeek().getValue();i++)s.append("   ");
-        for(int n=1;n<=date.lengthOfMonth();n++){s.append(String.format(Locale.US,"%2d ",n));if(first.plusDays(n-1).getDayOfWeek()==DayOfWeek.SUNDAY)s.append("\n");}
-        return s.toString();
     }
     private void button(RemoteViews v,Context c,int view,String label,int code){
         v.setViewVisibility(view,View.VISIBLE);v.setTextViewText(view,label);

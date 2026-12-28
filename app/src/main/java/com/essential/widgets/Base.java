@@ -23,7 +23,7 @@ public abstract class Base extends AppWidgetProvider {
     static android.graphics.Bitmap background(Context c,int id,int w,int h){
         return Glass.render(c,w,h,bounded(c,id,"glassStyle",0,0,5),bounded(c,id,"opacity",75,0,100),
             bounded(c,id,"radius",25,4,48),bounded(c,id,"thickness",65,0,100),bounded(c,id,"shadow",55,0,100),
-            setting(c,id,"tint",0));
+            setting(c,id,"tint",0),bounded(c,id,"gloss",80,0,100));
     }
 
     static SharedPreferences prefs(Context c) {
@@ -52,10 +52,8 @@ public abstract class Base extends AppWidgetProvider {
         int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
         RemoteViews v = build(c, w == 0 ? 300 : w, h == 0 ? 200 : h);
         v.setImageViewBitmap(R.id.bg, background(c,id,w==0?300:w,h==0?200:h));
-        if(this instanceof ClockWidget) color(v,c,id,R.id.time,R.id.seconds,R.id.ampm,R.id.weekday,R.id.date);
-        else if(this instanceof WeatherWidget) color(v,c,id,R.id.city,R.id.temp,R.id.condition,R.id.range);
+        if(this instanceof WeatherWidget) color(v,c,id,R.id.city,R.id.temp,R.id.condition,R.id.range);
         else if(this instanceof SystemWidget) color(v,c,id,R.id.battery,R.id.storage);
-        else if(this instanceof TodoWidget) color(v,c,id,R.id.task0,R.id.task1,R.id.task2,R.id.task3,R.id.task4,R.id.task5,R.id.note);
         m.updateAppWidget(id, v);
     }
 

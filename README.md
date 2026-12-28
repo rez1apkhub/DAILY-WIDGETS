@@ -1,4 +1,4 @@
-# ESSENTIAL WIDGETS — v1.1.1 (deployment candidate)
+# ESSENTIAL WIDGETS — v1.3
 
 Native Android home-screen widgets (Android 8.0+, compile/target API 35).
 Developed by Md. Rezwanul Islam.
@@ -9,7 +9,7 @@ Developed by Md. Rezwanul Islam.
 3. Open Actions > Build APK. It runs on push or manually via Run workflow.
 4. Wait for the build to succeed; download the **EssentialWidgets-apk** artifact. Extract `app-debug.apk` and install it on the phone after allowing installation from that trusted source.
 
-The version is 1.1.1 (versionCode 3), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
+The version is 1.3 (versionCode 5), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
 
 ## Use
 - Open the Widget Gallery to select and pin any supported widget. If the launcher does not support pinning, long-press the home screen and select Widgets.
@@ -30,3 +30,12 @@ See DEVELOPMENT.md for detailed scope and remaining work.
 
 ### CI hotfix
 This revision corrects the old SDK installation failure in GitHub Actions. If the repository already contains v1.1.1, replace `.github/workflows/build.yml` and add `scripts/prepare_android_sdk.sh` in the same commit, or upload the full archive. The existing app version, features and signing configuration are unchanged.
+
+### v1.2 Calendar update
+The Calendar widget automatically rearranges on resize. Full size displays two cards (a complete month grid plus English, Bangla and Hijri dates); compact size displays only the month grid. Today is highlighted green. The previous provider ID and style settings are preserved. Launcher resize behavior and inexact midnight update timing depend on the device.
+
+### v1.3 — Futuristic visual upgrade
+- Clock: independent glass clock and Sunday-first week cards. Time and current day use a fixed green glow; date and weekday are white, Friday/Saturday red unless they are today. In compact sizes the week hides and time/date remain visible. The week uses two rows (Sunday–Wednesday, Thursday–Saturday) for small-screen readability.
+- New shared optical material rendering, including stronger chromatic rim and layered specular reflections. The glass is a simulated static material rather than actual live wallpaper blur. Studio has Optical reflection control and Prism/Crystal/Night presets; press Save to apply.
+- To-do: contrasting glass task rows, completion progress, strikethrough checks, and pages for long lists. Existing tasks and completion status are preserved.
+- Compact main action cards and searchable visual Gallery with installed-only filtering. Gallery cards display categories and installed counts, not real-time widget previews.

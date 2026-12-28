@@ -48,11 +48,13 @@ public class MainActivity extends Activity {
         setContentView(scroll);
 
         title("ESSENTIAL WIDGETS", 28);
-        title("Widget Gallery", 18);
-        button("Liquid Glass Studio  ·  Customize", v -> startActivity(new Intent(this,StudioActivity.class)));
-        button("My Widgets  ·  Gallery & install", v -> showGallery());
-        button("Content & preferences", v -> showContent());
-        button("Backup / Restore", v -> backupMenu());
+        title("Personalize", 18);
+        LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);page.addView(row1);
+        homeTile(row1,"◈","Liquid Glass Studio",0,v->startActivity(new Intent(this,StudioActivity.class)));
+        homeTile(row1,"▦","Widget Gallery",5,v->showGallery());
+        LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);page.addView(row2);
+        homeTile(row2,"⚙","Content & preferences",4,v->showContent());
+        homeTile(row2,"↻","Backup / Restore",2,v->backupMenu());
         footer("Developed by Md. Rezwanul Islam");
         title("Notes & tasks", 18);
         title("To-do", 18);
@@ -96,16 +98,14 @@ public class MainActivity extends Activity {
             if(!m.requestPinAppWidget(new ComponentName(this,type),null,null))toast("Launcher declined the request");
         }else toast("Long press the home screen, then choose Widgets");
     }
-    private void showGallery(){
-        String[] base={"Clock & Calendar","Weather","To-do & Notes","Battery / Storage / Torch"};
-        Class<?>[] core={ClockWidget.class,WeatherWidget.class,TodoWidget.class,SystemWidget.class};
-        String[] labels=new String[base.length+Extra.LABELS.length];
-        Class<?>[] types=new Class<?>[labels.length];
-        System.arraycopy(base,0,labels,0,base.length);System.arraycopy(Extra.LABELS,0,labels,base.length,Extra.LABELS.length);
-        System.arraycopy(core,0,types,0,core.length);System.arraycopy(Extra.TYPES,0,types,core.length,Extra.TYPES.length);
-        AppWidgetManager m=getSystemService(AppWidgetManager.class);
-        for(int i=0;i<labels.length;i++){int n=m.getAppWidgetIds(new ComponentName(this,types[i])).length;labels[i]+="  ·  "+n+" installed";}
-        new AlertDialog.Builder(this).setTitle("Add a home screen widget").setItems(labels,(d,i)->pin(types[i])).setNegativeButton("Close",null).show();
+    private void showGallery(){startActivity(new Intent(this,GalleryActivity.class));}
+    private void homeTile(LinearLayout row,String icon,String label,int material,View.OnClickListener click){
+        android.widget.FrameLayout tile=new android.widget.FrameLayout(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(92),1);p.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(tile,p);
+        android.widget.ImageView bg=new android.widget.ImageView(this);bg.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);bg.setImageBitmap(Glass.render(this,160,92,material,82,24,81,55,0,90));bg.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);tile.addView(bg,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setGravity(Gravity.CENTER);content.setPadding(dp(8),dp(4),dp(8),dp(4));tile.addView(content,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        TextView symbol=new TextView(this);symbol.setText(icon);symbol.setTextSize(25);symbol.setTextColor(0xffa4ffee);symbol.setGravity(Gravity.CENTER);symbol.setShadowLayer(dp(4),0,0,0xaa58ffe0);content.addView(symbol);
+        TextView text=new TextView(this);text.setText(label);text.setTextSize(13);text.setTextColor(0xffffffff);text.setTypeface(Typeface.DEFAULT_BOLD);text.setGravity(Gravity.CENTER);text.setMaxLines(2);content.addView(text);
+        tile.setContentDescription(label);tile.setFocusable(true);tile.setOnClickListener(click);
     }
     private void showContent(){
         String[] labels={"Countdown event","Islamic prayer times (manual)","Daily inspiration","Budget / spending","World clock zone","Photo frame","Optional music access","Weather forecast"};
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
             if(i==0)in.putExtra(Intent.EXTRA_TITLE,"EssentialWidgets-backup.json");startActivityForResult(in,i==0?102:103);
         }).setNegativeButton("Cancel",null).show();
     }
-    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
+    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         try{
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle("Restore backup?").setMessage("This replaces backed-up settings and text data. Photos and widget positions are not included.").setNegativeButton("Cancel",null).setPositiveButton("Restore",(d,w)->{
                     android.content.SharedPreferences.Editor e=Base.prefs(this).edit();
                     for(java.util.Iterator<String> keys=obj.keys();keys.hasNext();){String key=keys.next();if(!allowedBackup(key))continue;Object val=obj.opt(key);
-                        boolean integer=java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","fontSize","textColor","tint","tasbih","water").contains(key);
+                        boolean integer=java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasbih","water").contains(key);
                         if(integer&&val instanceof Number)e.putInt(key,((Number)val).intValue());else if(!integer&&val instanceof String)e.putString(key,(String)val);}
                     e.remove("temp").remove("condition").remove("range").remove("forecast").apply();note.setText(Base.prefs(this).getString("note",""));showTasks();Base.refreshAll(this);toast("Restored");
                 }).show();
