@@ -17,8 +17,8 @@ import java.util.*;
 
 /** Independent native widget providers sharing the glass material. */
 public abstract class Extra extends Base {
-    static final Class<? extends Base>[] TYPES=new Class[]{CalendarCard.class,BatteryCard.class,DeviceCard.class,ControlsCard.class,NoteCard.class,EventCard.class,PhotoCard.class,PrayerCard.class,FitnessCard.class,FinanceCard.class,NetworkCard.class,QuoteCard.class,LauncherCard.class,DashboardCard.class,WorldClockCard.class,MusicCard.class,AnalogCard.class};
-    static final String[] LABELS={"Calendar","Battery","Device monitor","Quick controls","Sticky note","Countdown","Photo frame","Islamic / Tasbih","Water & activity","Budget","Network","Daily inspiration","App shortcuts","Smart dashboard","World clock","Music controls","Analog clock"};
+    static final Class<? extends Base>[] TYPES=new Class[]{CalendarCard.class,BatteryCard.class,DeviceCard.class,ControlsCard.class,NoteCard.class,EventCard.class,PhotoCard.class,PrayerCard.class,FitnessCard.class,FinanceCard.class,NetworkCard.class,QuoteCard.class,LauncherCard.class,DashboardCard.class,WorldClockCard.class,MusicCard.class,AnalogCard.class,PrayerTimesWidget.class};
+    static final String[] LABELS={"Calendar","Battery","Device monitor","Quick controls","Sticky note","Countdown","Photo frame","Islamic / Tasbih","Water & activity","Budget","Network","Daily inspiration","App shortcuts","Smart dashboard","World clock","Music controls","Analog clock","Namaz times"};
     static final String ACTION="com.essential.widgets.EXTRA_ACTION";
     abstract int kind();
     public static class CalendarCard extends CalendarWidget {}

@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         scroll.addView(page);
         setContentView(scroll);
 
-        title("ESSENTIAL WIDGETS", 28);
+        title("DAILY WIDGETS", 28);
         title("Personalize", 18);
         LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);page.addView(row1);
         homeTile(row1,"◈","Liquid Glass Studio",0,v->startActivity(new Intent(this,StudioActivity.class)));
@@ -101,22 +101,23 @@ public class MainActivity extends Activity {
     private void showGallery(){startActivity(new Intent(this,GalleryActivity.class));}
     private void homeTile(LinearLayout row,String icon,String label,int material,View.OnClickListener click){
         android.widget.FrameLayout tile=new android.widget.FrameLayout(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(92),1);p.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(tile,p);
-        android.widget.ImageView bg=new android.widget.ImageView(this);bg.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);bg.setImageBitmap(Glass.render(this,160,92,material,82,24,81,55,0,90));bg.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);tile.addView(bg,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        android.widget.ImageView bg=new android.widget.ImageView(this);bg.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);bg.setImageBitmap(Glass.render(this,160,92,material,82,24,81,55,0));bg.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);tile.addView(bg,new android.widget.FrameLayout.LayoutParams(-1,-1));
         LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setGravity(Gravity.CENTER);content.setPadding(dp(8),dp(4),dp(8),dp(4));tile.addView(content,new android.widget.FrameLayout.LayoutParams(-1,-1));
         TextView symbol=new TextView(this);symbol.setText(icon);symbol.setTextSize(25);symbol.setTextColor(0xffa4ffee);symbol.setGravity(Gravity.CENTER);symbol.setShadowLayer(dp(4),0,0,0xaa58ffe0);content.addView(symbol);
         TextView text=new TextView(this);text.setText(label);text.setTextSize(13);text.setTextColor(0xffffffff);text.setTypeface(Typeface.DEFAULT_BOLD);text.setGravity(Gravity.CENTER);text.setMaxLines(2);content.addView(text);
         tile.setContentDescription(label);tile.setFocusable(true);tile.setOnClickListener(click);
     }
     private void showContent(){
-        String[] labels={"Countdown event","Islamic prayer times (manual)","Daily inspiration","Budget / spending","World clock zone","Photo frame","Optional music access","Weather forecast"};
+        String[] labels={"Countdown event","Islamic prayer times (manual)","Daily inspiration","Budget / spending","World clock zone","Photo frame","Optional music access","Weather forecast","Namaz times (automatic)"};
         new AlertDialog.Builder(this).setTitle("Widget content").setItems(labels,(d,i)->{
             if(i==0)editFields("Countdown",new String[]{"Event name","Target date (YYYY-MM-DD)"},new String[]{"eventName","eventDate"},new String[]{"My event",""});
             else if(i==1)editFields("Prayer schedule",new String[]{"Verified local prayer schedule (manual)"},new String[]{"prayerTimes"},new String[]{""});
             else if(i==2)editFields("Daily inspiration",new String[]{"Your quote"},new String[]{"quote"},new String[]{""});
             else if(i==3)editFields("Budget",new String[]{"Currency","Spent","Budget"},new String[]{"currency","expense","budget"},new String[]{"৳","0","0"});
             else if(i==4)editFields("World clock",new String[]{"Time zone (e.g. Asia/Dhaka, Europe/London)"},new String[]{"worldZone"},new String[]{"Asia/Dhaka"});
-            else if(i==6){new AlertDialog.Builder(this).setTitle("Music controls").setMessage("Android requires notification access to discover active media sessions. Essential Widgets does not read or save notification text. You may skip this and use music shortcuts instead.").setNegativeButton("Cancel",null).setPositiveButton("Open settings",(a,b)->startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))).show();}
+            else if(i==6){new AlertDialog.Builder(this).setTitle("Music controls").setMessage("Android requires notification access to discover active media sessions. Daily Widgets does not read or save notification text. You may skip this and use music shortcuts instead.").setNegativeButton("Cancel",null).setPositiveButton("Open settings",(a,b)->startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))).show();}
             else if(i==7){showForecast();}
+            else if(i==8){startActivity(new Intent(this,PrayerSettingsActivity.class));}
             else {Intent in=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(in,101);}
         }).setNegativeButton("Close",null).show();
     }
@@ -145,10 +146,10 @@ public class MainActivity extends Activity {
     private void backupMenu(){
         new AlertDialog.Builder(this).setTitle("Local data backup").setItems(new String[]{"Export settings and text data","Restore settings and text data"},(d,i)->{
             Intent in=new Intent(i==0?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE);
-            if(i==0)in.putExtra(Intent.EXTRA_TITLE,"EssentialWidgets-backup.json");startActivityForResult(in,i==0?102:103);
+            if(i==0)in.putExtra(Intent.EXTRA_TITLE,"DailyWidgets-backup.json");startActivityForResult(in,i==0?102:103);
         }).setNegativeButton("Cancel",null).show();
     }
-    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
+    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         try{

@@ -20,7 +20,7 @@ import java.util.Locale;
 public class GalleryActivity extends Activity {
     private final ArrayList<Class<? extends Base>> types=new ArrayList<>();
     private final ArrayList<String> names=new ArrayList<>();
-    private final String[] symbols={"◷","☀","✓","▰","▦","▰","◫","⚙","✎","◴","▧","☾","●","৳","⌁","❝","▦","◉","◷","♫","◴"};
+    private final String[] symbols={"◷","☀","✓","▰","▦","▰","◫","⚙","✎","◴","▧","☾","●","৳","⌁","❝","▦","◉","◷","♫","◴","☾"};
     private LinearLayout cards;
     private EditText search;
     private CheckBox installed;
@@ -61,7 +61,7 @@ public class GalleryActivity extends Activity {
             final int index=i;
             FrameLayout tile=new FrameLayout(this);
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(124),1);params.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(tile,params);
-            ImageView glass=new ImageView(this);glass.setScaleType(ImageView.ScaleType.FIT_XY);glass.setImageBitmap(Glass.render(this,160,124,index%Glass.NAMES.length,78,23,76,50,0,90));
+            ImageView glass=new ImageView(this);glass.setScaleType(ImageView.ScaleType.FIT_XY);glass.setImageBitmap(Glass.render(this,160,124,index%Glass.NAMES.length,78,23,76,50,0));
             glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);tile.addView(glass,new FrameLayout.LayoutParams(-1,-1));
             LinearLayout col=new LinearLayout(this);col.setOrientation(1);col.setGravity(Gravity.CENTER);col.setPadding(dp(7),dp(5),dp(7),dp(5));tile.addView(col,new FrameLayout.LayoutParams(-1,-1));
             TextView icon=label(symbols[index],27);icon.setGravity(Gravity.CENTER);icon.setTextColor(0xffb7ffed);icon.setShadowLayer(dp(4),0,0,0xff299dcf);col.addView(icon,new LinearLayout.LayoutParams(-1,-2));

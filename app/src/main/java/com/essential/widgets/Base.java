@@ -23,7 +23,7 @@ public abstract class Base extends AppWidgetProvider {
     static android.graphics.Bitmap background(Context c,int id,int w,int h){
         return Glass.render(c,w,h,bounded(c,id,"glassStyle",0,0,5),bounded(c,id,"opacity",75,0,100),
             bounded(c,id,"radius",25,4,48),bounded(c,id,"thickness",65,0,100),bounded(c,id,"shadow",55,0,100),
-            setting(c,id,"tint",0),bounded(c,id,"gloss",80,0,100));
+            setting(c,id,"tint",0));
     }
 
     static SharedPreferences prefs(Context c) {

@@ -16,7 +16,7 @@ import java.time.chrono.HijrahDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** A month grid and an independently sized three-date glass card. */
+/** A month grid and three-date section in one responsive glass panel. */
 abstract class CalendarWidget extends Base {
     private static final String MIDNIGHT = "com.essential.widgets.CALENDAR_MIDNIGHT";
     private static final int[] DAYS = {
@@ -31,8 +31,9 @@ abstract class CalendarWidget extends Base {
         width = Math.max(100,width);
         height = Math.max(100,height);
         boolean expanded = CalendarGrid.expanded(width,height);
-        int monthWidth = expanded ? Math.round((width-3)*.60f) : width;
-        int detailWidth = Math.max(70,width-monthWidth-3);
+        int inner=width-14;
+        int monthWidth = expanded ? Math.round((inner-4)*.60f) : inner;
+        int detailWidth = Math.max(68,inner-monthWidth-4);
         LocalDate now = LocalDate.now();
         int[] dates = CalendarGrid.cells(now);
         int rows = CalendarGrid.rows(now);
@@ -40,21 +41,23 @@ abstract class CalendarWidget extends Base {
         // Base font can be customized; adapt to the tightest cell dimension.
         float requested = bounded(c,widgetId,"fontSize",22,12,32);
         float rowHeight = (height-46f)/rows;
-        float daySize = Math.max(8f,Math.min(Math.min(16f,requested),Math.min((monthWidth-12f)/7*.70f,rowHeight*.67f)));
-        float titleSize = Math.max(10f,Math.min(16f,Math.min(requested,(monthWidth-12f)/9f)));
-        float headerSize = Math.max(8f,Math.min(11f,(monthWidth-12f)/7*.46f));
-        float detailSize = Math.max(9f,Math.min(15f,Math.min((detailWidth-12f)/8.0f,(height-23f)/9.8f)));
+        // Account for the launcher font scale and leave clear space between all columns.
+        float scale=Math.max(1f,c.getResources().getDisplayMetrics().scaledDensity/c.getResources().getDisplayMetrics().density);
+        float cell=(monthWidth-14f)/7f;
+        float daySize = Math.max(8f,Math.min(Math.min(14f,requested),Math.min((cell-3f)*.59f/scale,(rowHeight-2f)*.62f/scale)));
+        float titleSize = Math.max(10f,Math.min(14f,Math.min(requested,(monthWidth-14f)/10f/scale)));
+        float headerSize = Math.max(7f,Math.min(10f,(cell-2f)*.43f/scale));
+        float detailSize = Math.max(8f,Math.min(13f,Math.min((detailWidth-12f)/8.5f/scale,(height-25f)/10.5f/scale)));
         float labelSize = Math.max(8f,Math.min(11f,detailSize*.80f));
         RemoteViews v = new RemoteViews(c.getPackageName(),R.layout.widget_calendar);
         v.setViewVisibility(R.id.calendar_date_card, expanded ? View.VISIBLE : View.GONE);
-        // Two individually rendered glass surfaces, rather than one wide background.
-        v.setImageViewBitmap(R.id.bg,background(c,widgetId,monthWidth,height));
-        if(expanded)v.setImageViewBitmap(R.id.calendar_date_bg,background(c,widgetId,detailWidth,height));
+        v.setViewVisibility(R.id.calendar_section_divider,expanded?View.VISIBLE:View.GONE);
+        v.setImageViewBitmap(R.id.bg,background(c,widgetId,width,height));
         v.setTextViewText(R.id.calendar_month_title,now.format(DateTimeFormatter.ofPattern(monthWidth<165?"MMM yyyy":"MMMM yyyy",Locale.ENGLISH)));
         v.setTextColor(R.id.calendar_month_title,textColor);
         v.setTextViewTextSize(R.id.calendar_month_title,TypedValue.COMPLEX_UNIT_SP,titleSize);
         for(int i=0;i<7;i++){
-            v.setTextViewText(HEADERS[i],monthWidth>=180?LONG_WEEK[i]:SHORT_WEEK[i]);
+            v.setTextViewText(HEADERS[i],cell>=25f&&scale<=1.1f?LONG_WEEK[i]:SHORT_WEEK[i]);
             v.setTextColor(HEADERS[i],0xffc6efff);
             v.setTextViewTextSize(HEADERS[i],TypedValue.COMPLEX_UNIT_SP,headerSize);
         }

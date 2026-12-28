@@ -31,6 +31,7 @@
         <receiver android:name=".TodoWidget" android:exported="false" android:label="@string/todo_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/todo_info" />
         </receiver>
@@ -41,7 +42,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/system_info" />
         </receiver>
     <activity android:name=".ShortcutActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay"/>
-<service android:name=".MediaAccess" android:label="Essential Widgets media controls" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+<service android:name=".MediaAccess" android:label="Daily Widgets media controls" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
 <activity android:name=".StudioActivity" android:exported="false"/>
 <activity android:name=".GalleryActivity" android:exported="false"/>
 <receiver android:name=".Extra$CalendarCard" android:label="Calendar" android:exported="false">
@@ -70,5 +71,17 @@
 <receiver android:name=".Extra$WorldClockCard" android:label="World clock" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
 <receiver android:name=".Extra$MusicCard" android:label="Music controls" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
 <receiver android:name=".AnalogCard" android:label="Analog clock" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/analog_info"/></receiver>
+<service android:name=".TaskCollectionService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+<activity android:name=".PrayerSettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+<receiver android:name=".PrayerTimesWidget" android:label="Namaz times" android:exported="false">
+    <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.TIME_SET"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+    </intent-filter>
+    <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_info"/>
+</receiver>
 </application>
 </manifest>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ESSENTIAL WIDGETS</string>
+    <string name="app_name">DAILY WIDGETS</string>
     <string name="clock_name">Clock and Calendar</string>
     <string name="weather_name">Weather</string>
     <string name="todo_name">To-do and Notes</string>
