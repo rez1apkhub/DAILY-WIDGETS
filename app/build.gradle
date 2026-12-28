@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.essential.widgets'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.essential.widgets'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '1.1.1'
+    }
+    // Same key on every build, so a new APK installs over the old one and keeps your data.
+    signingConfigs { debug { storeFile file('debug.keystore') } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

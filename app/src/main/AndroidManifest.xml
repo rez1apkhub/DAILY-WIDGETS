@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".ClockWidget" android:exported="false" android:label="@string/clock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/clock_info" />
+        </receiver>
+        <receiver android:name=".WeatherWidget" android:exported="false" android:label="@string/weather_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/weather_info" />
+        </receiver>
+        <receiver android:name=".TodoWidget" android:exported="false" android:label="@string/todo_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/todo_info" />
+        </receiver>
+        <receiver android:name=".SystemWidget" android:exported="false" android:label="@string/system_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/system_info" />
+        </receiver>
+    <activity android:name=".ShortcutActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay"/>
+<service android:name=".MediaAccess" android:label="Essential Widgets media controls" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+<activity android:name=".StudioActivity" android:exported="false"/>
+<receiver android:name=".Extra$CalendarCard" android:label="Calendar" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$BatteryCard" android:label="Battery" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$DeviceCard" android:label="Device monitor" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$ControlsCard" android:label="Quick controls" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$NoteCard" android:label="Sticky note" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$EventCard" android:label="Countdown" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$PhotoCard" android:label="Photo frame" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$PrayerCard" android:label="Islamic / Tasbih" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$FitnessCard" android:label="Water &amp; activity" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$FinanceCard" android:label="Budget" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$NetworkCard" android:label="Network" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$QuoteCard" android:label="Daily inspiration" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$LauncherCard" android:label="App shortcuts" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$DashboardCard" android:label="Smart dashboard" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$WorldClockCard" android:label="World clock" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".Extra$MusicCard" android:label="Music controls" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/extra_info"/></receiver>
+<receiver android:name=".AnalogCard" android:label="Analog clock" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/analog_info"/></receiver>
+</application>
+</manifest>
