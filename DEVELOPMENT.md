@@ -32,3 +32,10 @@ XML: 35 resources/manifest files parsed; 21 widget providers and source/resource
 Bangla fixed-calendar boundary checks: 2026-04-14, 2027-04-13, 2024-02-29, 2024-04-14 passed.
 Original debug signing key was readable.
 Workflow YAML parsed. ZIP integrity checked when packaged.
+
+## Build workflow hotfix (v1.1.1)
+The supplied GitHub Actions log failed inside android-actions/setup-android@v3 before Gradle execution: the action downgraded preinstalled command-line tools 20.0 to 16.0 and then requested the retired SDK package "tools". SDK Manager returned exit code 1.
+
+The workflow now uses the preinstalled runner SDK, checks for android-35/android.jar and build-tools 35.0.0, and installs only missing explicit packages via the available sdkmanager. It no longer calls setup-android@v3 or requests the retired package. It runs the source validation script before the Gradle build, and includes stack traces and an explicit missing-artifact error.
+
+App sources, package/version metadata, approved launcher icon, and signing key are unchanged. Workflow and SDK preparation script are statically and mock-tested. Actual GitHub build success is not yet confirmed.

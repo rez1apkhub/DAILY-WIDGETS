@@ -27,3 +27,6 @@ The version is 1.1.1 (versionCode 3), with the approved Aurora Crystal Glass ico
 Java syntax, XML, resource references, manifest/widget registration, workflow YAML, ZIP integrity and the standalone Bangla calendar boundary checks were validated. No Android SDK/Gradle is installed on the development host; the Android APK has NOT been built, and actual launcher behavior has NOT been tested. Successful CI build and on-device testing are deployment gates.
 
 See DEVELOPMENT.md for detailed scope and remaining work.
+
+### CI hotfix
+This revision corrects the old SDK installation failure in GitHub Actions. If the repository already contains v1.1.1, replace `.github/workflows/build.yml` and add `scripts/prepare_android_sdk.sh` in the same commit, or upload the full archive. The existing app version, features and signing configuration are unchanged.
