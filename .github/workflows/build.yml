@@ -19,10 +19,16 @@ jobs:
         run: bash scripts/prepare_android_sdk.sh
       - name: Validate source resources
         run: python3 scripts/validate_source.py
+      - name: Check date and prayer calculations
+        shell: bash
+        run: |
+          mkdir -p /tmp/daily-widget-checks
+          javac -d /tmp/daily-widget-checks app/src/main/java/com/essential/widgets/{WeekGrid,CalendarGrid,BanglaDate,PrayerSchedule}.java scripts/LogicChecks.java
+          java -cp /tmp/daily-widget-checks com.essential.widgets.LogicChecks
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: EssentialWidgets-apk
+          name: DailyWidgets-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
