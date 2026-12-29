@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
             if(i==0)in.putExtra(Intent.EXTRA_TITLE,"DailyWidgets-backup.json");startActivityForResult(in,i==0?102:103);
         }).setNegativeButton("Cancel",null).show();
     }
-    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
+    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         try{

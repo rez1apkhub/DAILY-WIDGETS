@@ -12,20 +12,20 @@ import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
-import java.time.chrono.HijrahDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /** A month grid and three-date section in one responsive glass panel. */
 abstract class CalendarWidget extends Base {
+    private static final int HOLIDAY_RED=0xffff6373;
     private static final String MIDNIGHT = "com.essential.widgets.CALENDAR_MIDNIGHT";
     private static final int[] DAYS = {
         R.id.calendar_day_0, R.id.calendar_day_1, R.id.calendar_day_2, R.id.calendar_day_3, R.id.calendar_day_4, R.id.calendar_day_5, R.id.calendar_day_6, R.id.calendar_day_7, R.id.calendar_day_8, R.id.calendar_day_9, R.id.calendar_day_10, R.id.calendar_day_11, R.id.calendar_day_12, R.id.calendar_day_13, R.id.calendar_day_14, R.id.calendar_day_15, R.id.calendar_day_16, R.id.calendar_day_17, R.id.calendar_day_18, R.id.calendar_day_19, R.id.calendar_day_20, R.id.calendar_day_21, R.id.calendar_day_22, R.id.calendar_day_23, R.id.calendar_day_24, R.id.calendar_day_25, R.id.calendar_day_26, R.id.calendar_day_27, R.id.calendar_day_28, R.id.calendar_day_29, R.id.calendar_day_30, R.id.calendar_day_31, R.id.calendar_day_32, R.id.calendar_day_33, R.id.calendar_day_34, R.id.calendar_day_35, R.id.calendar_day_36, R.id.calendar_day_37, R.id.calendar_day_38, R.id.calendar_day_39, R.id.calendar_day_40, R.id.calendar_day_41
     };
     private static final int[] ROWS = {R.id.calendar_row_0, R.id.calendar_row_1, R.id.calendar_row_2, R.id.calendar_row_3, R.id.calendar_row_4, R.id.calendar_row_5};
     private static final int[] HEADERS = {R.id.calendar_weekday_0, R.id.calendar_weekday_1, R.id.calendar_weekday_2, R.id.calendar_weekday_3, R.id.calendar_weekday_4, R.id.calendar_weekday_5, R.id.calendar_weekday_6};
-    private static final String[] SHORT_WEEK = {"Mo","Tu","We","Th","Fr","Sa","Su"};
-    private static final String[] LONG_WEEK = {"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
+    private static final String[] SHORT_WEEK = {"Su","Mo","Tu","We","Th","Fr","Sa"};
+    private static final String[] LONG_WEEK = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
 
     @Override RemoteViews build(Context c, int width, int height) {
         width = Math.max(100,width);
@@ -58,29 +58,44 @@ abstract class CalendarWidget extends Base {
         v.setTextViewTextSize(R.id.calendar_month_title,TypedValue.COMPLEX_UNIT_SP,titleSize);
         for(int i=0;i<7;i++){
             v.setTextViewText(HEADERS[i],cell>=25f&&scale<=1.1f?LONG_WEEK[i]:SHORT_WEEK[i]);
-            v.setTextColor(HEADERS[i],0xffc6efff);
+            v.setTextColor(HEADERS[i],i>=5?HOLIDAY_RED:0xffc6efff);
             v.setTextViewTextSize(HEADERS[i],TypedValue.COMPLEX_UNIT_SP,headerSize);
         }
         for(int r=0;r<ROWS.length;r++)v.setViewVisibility(ROWS[r],r<rows?View.VISIBLE:View.GONE);
         for(int i=0;i<DAYS.length;i++){
             int day=dates[i];
             boolean selected=day==now.getDayOfMonth();
+            LocalDate date=day==0?null:now.withDayOfMonth(day);
+            boolean red=date!=null&&BangladeshHolidays.red(date);
+            boolean official=date!=null&&BangladeshHolidays.governmentHoliday(date);
             v.setTextViewText(DAYS[i],day==0?"":Integer.toString(day));
             v.setTextViewTextSize(DAYS[i],TypedValue.COMPLEX_UNIT_SP,daySize);
-            v.setTextColor(DAYS[i], selected ? 0xff062914 : textColor);
-            v.setInt(DAYS[i],"setBackgroundResource",selected?R.drawable.calendar_today:0);
-            v.setContentDescription(DAYS[i], day==0?"":(now.withDayOfMonth(day).format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH))+(selected?", today":"")));
+            // Red holiday typography is retained even if today is a holiday.
+            v.setTextColor(DAYS[i],red?HOLIDAY_RED:selected?0xff062914:textColor);
+            v.setInt(DAYS[i],"setBackgroundResource",selected?(red?R.drawable.calendar_holiday_today:R.drawable.calendar_today):0);
+            String desc=date==null?"":date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH))+
+                (selected?", today":"")+(official?", scheduled Bangladesh government holiday":"")+
+                (date!=null&&BangladeshHolidays.weekend(date)?", weekend":"");
+            v.setContentDescription(DAYS[i],desc);
         }
         if(expanded){
             String english=now.format(DateTimeFormatter.ofPattern("EEEE",Locale.ENGLISH))+"\n"+now.format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.ENGLISH));
             String hijri;
-            try{ hijri=HijrahDate.from(now).format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.ENGLISH))+" AH"; }
-            catch(java.time.DateTimeException e){hijri="Unavailable";}
-            int[] labels={R.id.calendar_label_english,R.id.calendar_label_bangla,R.id.calendar_label_hijri};
+            try{
+                int correction=Integer.parseInt(prefs(c).getString("prayerHijriOffset","0"));
+                if(correction < -2 || correction > 2)correction=0;
+                String full=PrayerTable.hijri(now,correction);
+                hijri=full.endsWith(" হিজরি")?full.substring(0,full.length()-" হিজরি".length()):full;
+                if(hijri.length()>19&&detailWidth<125){
+                    int lastSpace=hijri.lastIndexOf(' ');
+                    if(lastSpace>0)hijri=hijri.substring(0,lastSpace)+"\n"+hijri.substring(lastSpace+1);
+                }
+            }catch(Exception e){hijri="অনুপলব্ধ";}
+            int[] labels={R.id.calendar_label_bangla,R.id.calendar_label_hijri};
             int[] values={R.id.calendar_value_english,R.id.calendar_value_bangla,R.id.calendar_value_hijri};
             String[] content={english,BanglaDate.format(now),hijri};
+            for(int label:labels)v.setTextViewTextSize(label,TypedValue.COMPLEX_UNIT_SP,labelSize);
             for(int i=0;i<3;i++){
-                v.setTextViewTextSize(labels[i],TypedValue.COMPLEX_UNIT_SP,labelSize);
                 v.setTextViewTextSize(values[i],TypedValue.COMPLEX_UNIT_SP,detailSize);
                 v.setTextColor(values[i],textColor);
                 v.setTextViewText(values[i],content[i]);

@@ -7,14 +7,69 @@ public class LogicChecks {
         for(int y=1900;y<=2100;y++)for(int m=1;m<=12;m++){
             LocalDate d=LocalDate.of(y,m,1);
             int[] cells=CalendarGrid.cells(d);int expected=1;
-            for(int n:cells)if(n!=0)check(n==expected++,"Incorrect month cell order");
+            for(int i=0;i<cells.length;i++)if(cells[i]!=0){
+                int n=cells[i];
+                check(n==expected++,"Incorrect month cell order");
+                check(i%7==d.withDayOfMonth(n).getDayOfWeek().getValue()%7,"Sunday-first alignment");
+            }
             check(expected==d.lengthOfMonth()+1,"Missing calendar day");
             check(CalendarGrid.rows(d)>=4&&CalendarGrid.rows(d)<=6,"Week count");
         }
+        int[] december=CalendarGrid.cells(LocalDate.of(2026,12,29));
+        check(december[0]==0&&december[1]==0&&december[2]==1&&december[30]==29,"December Sunday-first");
+        check(CalendarGrid.rows(LocalDate.of(2027,1,1))==6,"Six-row January");
+        check(CalendarGrid.cells(LocalDate.of(2027,1,1))[5]==1,"Friday column");
+        int count26=0,count27=0;
+        for(int y=2026;y<=2027;y++)for(LocalDate d=LocalDate.of(y,1,1);d.getYear()==y;d=d.plusDays(1)){
+            if(BangladeshHolidays.governmentHoliday(d)){if(y==2026)count26++;else count27++;}
+            boolean weekend=d.getDayOfWeek()==DayOfWeek.FRIDAY||d.getDayOfWeek()==DayOfWeek.SATURDAY;
+            check(BangladeshHolidays.red(d)==(weekend||BangladeshHolidays.governmentHoliday(d)),"Holiday color policy");
+        }
+        check(count26==29&&count27==27,"Nationwide holiday snapshot counts");
+        for(String date:new String[]{"2026-02-11","2026-02-12","2026-03-18","2026-05-25","2026-12-16","2027-01-24","2027-02-21","2027-03-10","2027-04-14","2027-05-20","2027-11-07","2027-12-16"})
+            check(BangladeshHolidays.governmentHoliday(LocalDate.parse(date)),"Missing verified holiday: "+date);
+        for(String date:new String[]{"2026-04-13","2027-04-13","2027-01-06","2028-02-21"})
+            check(!BangladeshHolidays.governmentHoliday(LocalDate.parse(date)),"Regional, optional or unpublished date: "+date);
+        check(BangladeshHolidays.red(LocalDate.of(2027,1,1)),"Friday red");
+        check(BangladeshHolidays.red(LocalDate.of(2027,1,2)),"Saturday red");
+        check(!BangladeshHolidays.red(LocalDate.of(2027,1,3)),"Ordinary Sunday white");
+        System.out.println("PASS: Sunday-first month grid, 56 government holiday dates, holiday exclusions and weekend color.");
+        LocalDate holidayToday=LocalDate.of(2026,12,29);
+        BangladeshHolidays.Holiday nextHoliday=BangladeshHolidays.next(holidayToday);
+        check(nextHoliday.date.equals(LocalDate.of(2027,1,24))&&nextHoliday.name.equals("শবে বরাত"),"Next holiday screenshot");
+        check(BangladeshHolidays.remaining(holidayToday,nextHoliday)==26,"26 days remaining");
+        check(BangladeshHolidays.remaining(nextHoliday.date,BangladeshHolidays.next(nextHoliday.date))==0,"Today holiday shown");
+        check(BangladeshHolidays.month(YearMonth.of(2026,12)).size()==2,"Full December list includes elapsed holidays");
+        check(BangladeshHolidays.month(YearMonth.of(2027,3)).size()==8,"March holiday dates");
+        check(BangladeshHolidays.groups(YearMonth.of(2027,3)).size()==4,"Group consecutive Eid leave");
+        for(int y=2026;y<=2027;y++)for(int m=1;m<=12;m++){
+            YearMonth month=YearMonth.of(y,m);
+            List<BangladeshHolidays.Holiday> daily=BangladeshHolidays.month(month);
+            List<BangladeshHolidays.Group> groups=BangladeshHolidays.groups(month);
+            check(groups.size()<=5,"Five visible rows cover this published month");
+            List<LocalDate> grouped=new ArrayList<>();
+            for(BangladeshHolidays.Group group:groups)for(LocalDate d=group.start;!d.isAfter(group.end);d=d.plusDays(1))grouped.add(d);
+            check(grouped.size()==daily.size(),"Group coverage");
+            for(int i=0;i<daily.size();i++)check(daily.get(i).date.equals(grouped.get(i))&&!daily.get(i).name.isEmpty(),"Chronological visible month list");
+        }
+        check(BangladeshHolidays.next(LocalDate.of(2027,12,26))==null,"No invented future holiday");
+        check(!BangladeshHolidays.covered(2028)&&BangladeshHolidays.next(LocalDate.of(2028,1,1))==null,"Unpublished year");
+        System.out.println("PASS: 26-day holiday countdown, next-date rollover, all 24 grouped months, unpublished-year guard.");
         LocalDate day=LocalDate.of(2026,12,28);
         LocalDate[] week=WeekGrid.days(day);
         check(week[0].equals(day.minusDays(1))&&week[6].equals(LocalDate.of(2027,1,2)),"Week rollover");
         check(WeekGrid.holiday(week[5])&&WeekGrid.holiday(week[6])&&!WeekGrid.holiday(week[0]),"Holiday");
+        check(WeekGrid.monthHeading(day).equals("DECEMBER 2026"),"December heading");
+        check(WeekGrid.monthHeading(LocalDate.of(2027,1,1)).equals("JANUARY 2027"),"Year rollover heading");
+        check(WeekGrid.label(week[0],true).equals("SUN")&&WeekGrid.label(week[6],false).equals("SA"),"Compact weekday labels");
+        check(WeekGrid.days(LocalDate.of(2027,1,1))[0].equals(LocalDate.of(2026,12,27)),"Week rollover preserves previous-month Sunday");
+        for(int n=0;n<366;n++){
+            LocalDate d=LocalDate.of(2024,1,1).plusDays(n);
+            LocalDate[] grid=WeekGrid.days(d);
+            check(grid[0].getDayOfWeek()==DayOfWeek.SUNDAY&&grid[6].getDayOfWeek()==DayOfWeek.SATURDAY,"Seven-column table order");
+            check(Arrays.asList(grid).contains(d),"Current day in table");
+        }
+        System.out.println("PASS: seven-column clock week table, compact headers, month/year rollover.");
         check(CalendarGrid.expanded(300,160)&&!CalendarGrid.expanded(200,160),"Calendar resize");
         check(WeekGrid.expanded(300,110)&&!WeekGrid.expanded(200,110),"Clock resize");
         check(BanglaDate.format(LocalDate.of(2026,4,14)).equals("১ বৈশাখ ১৪৩৩"),"Bangla New Year");
@@ -28,6 +83,31 @@ public class LogicChecks {
             int[] changed=PrayerSchedule.calculate(d,23.8103,90.4125,zone,18,18,2,new int[]{1,2,3,4,5});
             for(int i=0;i<5;i++)check(changed[i]==hanafi[i]+i+1,"Offsets");
         }
+        LocalDate testDay=LocalDate.of(2026,12,29);
+        int[] today=PrayerSchedule.calculate(testDay,23.8103,90.4125,zone,18,18,2,zero);
+        int[] prev=PrayerSchedule.calculate(testDay.minusDays(1),23.8103,90.4125,zone,18,18,2,zero);
+        int[] next=PrayerSchedule.calculate(testDay.plusDays(1),23.8103,90.4125,zone,18,18,2,zero);
+        int sunrise=PrayerSchedule.sunrise(testDay,23.8103,90.4125,zone,0);
+        check(sunrise>today[0]&&sunrise<today[1],"Sunrise ordering");
+        check(PrayerSchedule.sunrise(testDay,23.8103,90.4125,zone,-2)==sunrise-2,"Sunrise correction");
+        // Test each minute of the day, including previous Isha, Fajr end, daytime gap and next-day rollover.
+        for(int minute=0;minute<1440;minute++){
+            ZonedDateTime now=testDay.atTime(minute/60,minute%60).atZone(zone);
+            PrayerTable t=PrayerTable.build(now,today,sunrise,prev,next);
+            int expected=minute<today[0]?4:minute<sunrise?0:minute<today[1]?-1:minute<today[2]?1:minute<today[3]?2:minute<today[4]?3:4;
+            int wantNext=minute<today[0]?0:minute<today[1]?1:minute<today[2]?2:minute<today[3]?3:minute<today[4]?4:0;
+            check(t.current==expected&&t.next==wantNext,"Active/next prayer at "+minute);
+            check(t.previousIsha==(minute<today[0]),"Overnight Isha");
+            check(t.tomorrowNext==(minute>=today[4]),"Tomorrow label");
+            check(t.transition.isAfter(now.toInstant()),"Boundary must be future");
+            if(expected>=0)check(t.rows[expected].contains(now.toInstant()),"Countdown active window");
+            if(minute==419)check(t.current==-1&&t.next==1,"Screenshot regression, 06:59 should show next Dhuhr");
+        }
+        PrayerTable noon=PrayerTable.build(testDay.atTime(12,30).atZone(zone),today,sunrise,prev,next);
+        check(noon.rows[4].end.equals(PrayerTable.at(testDay.plusDays(1),next[0],zone)),"Isha end tomorrow");
+        check(PrayerTable.gregorian(testDay,false).equals("মঙ্গলবার, ২৯ ডিসেম্বর ২০২৬"),"Bengali Gregorian date");
+        check(PrayerTable.hijri(testDay,0).contains("হিজরি")&&!PrayerTable.hijri(testDay,0).equals(PrayerTable.hijri(testDay,1)),"Hijri offset");
+        System.out.println("PASS: all 1440 minutes of 29 Dec 2026, next-prayer regression, sunrise, overnight Isha, Bengali dates.");
         int[] sample=PrayerSchedule.calculate(day,23.8103,90.4125,zone,18,18,2,zero);
         check(PrayerSchedule.next(sample,day.atStartOfDay(zone))==0,"Next Fajr");
         check(PrayerSchedule.next(sample,day.atTime(23,59).atZone(zone))==-1,"Next day rollover");

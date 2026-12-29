@@ -20,7 +20,7 @@ import java.util.Locale;
 public class GalleryActivity extends Activity {
     private final ArrayList<Class<? extends Base>> types=new ArrayList<>();
     private final ArrayList<String> names=new ArrayList<>();
-    private final String[] symbols={"◷","☀","✓","▰","▦","▰","◫","⚙","✎","◴","▧","☾","●","৳","⌁","❝","▦","◉","◷","♫","◴","☾"};
+    private final String[] symbols={"◷","☀","✓","▰","▦","▰","◫","⚙","✎","◴","▧","☾","●","৳","⌁","❝","▦","◉","◷","♫","◴","☾","▦"};
     private LinearLayout cards;
     private EditText search;
     private CheckBox installed;

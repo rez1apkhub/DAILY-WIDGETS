@@ -1,4 +1,4 @@
-# DAILY WIDGETS — v1.4
+# DAILY WIDGETS — v1.8
 
 Native Android home-screen widgets (Android 8.0+, compile/target API 35).
 Developed by Md. Rezwanul Islam.
@@ -9,7 +9,7 @@ Developed by Md. Rezwanul Islam.
 3. Open Actions > Build APK. It runs on push or manually via Run workflow.
 4. Wait for the build to succeed; download the **DailyWidgets-apk** artifact. Extract `app-debug.apk` and install it on the phone after allowing installation from that trusted source.
 
-The version is 1.4 (versionCode 6), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
+The version is 1.8 (versionCode 10), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
 
 ## Use
 - Open the Widget Gallery to select and pin any supported widget. If the launcher does not support pinning, long-press the home screen and select Widgets.
@@ -48,3 +48,37 @@ The Calendar widget automatically rearranges on resize. Full size displays two c
 - To-do has actual native ListView scrolling, smaller fonts, existing completion count/progress, a right-side overflow arrow, and tap-to-toggle. The arrow indicates list overflow, not the current scroll position; swipe inside the widget. Android 12+ uses inline collection data for up to 40 tasks; other cases use the native collection service. Launcher collection support and scroll behavior must be checked on the actual phone.
 - Namaz times: select from Widget Gallery or native widget picker. Dhaka preset (18°/18°, Hanafi Asr) is editable under Content & preferences → Namaz times (automatic), or by tapping the widget. Supports Fajr, Dhuhr, Asr, Maghrib and Isha; green highlight for next prayer, 12/24-hour format and local corrections. Updates at prayer boundaries and midnight are best-effort/inexact due to Android power management. These are approximate calculated times, not an official religious authority timetable.
 - Build result still requires GitHub Actions and device validation. No deployment performed here.
+
+
+## v1.5 — Bengali Namaz timetable
+The existing Namaz provider now renders a four-column table: prayer, start, end, and time remaining. A Bengali Gregorian/Hijri date row, editable city, green currently-active prayer and a next-prayer footer are included. Time values use Bengali digits in 24-hour form; the launcher-native ticking countdown uses the OS number/time format (minutes:seconds or hours:minutes:seconds). Tap the title/footer for a manual refresh; tap the city to open settings. The old prayer widget does not require re-pinning.
+- Default convention: Fajr ends at sunrise, Dhuhr at Asr, Asr at Maghrib, Maghrib at Isha, and Isha at the next Fajr. Before today's Fajr, the table identifies the previous night's Isha with an asterisk. Local mosque timetables take priority. Sunrise correction and Hijri date correction are editable.
+- Android exact-alarm access is optional under Namaz settings (Android 12+). It is used only for scheduled boundary updates, not notifications. Without access, an inexact idle-aware alarm and periodic widget refresh remain. OS/launcher power management can delay a boundary update, including after a countdown expires; tap the title/footer to refresh immediately. Boot, package replacement, date and time broadcasts reschedule the updates.
+- No changes to the app icon, package ID, signing key, unrelated widgets or existing app data. This is a full cumulative source ZIP, not an APK.
+
+
+## v1.6 — Clock week table
+The existing home-screen Clock provider has a larger green live time display with smaller seconds and a white weekday/date; both Android 12/24-hour date formats use dd.MM.yyyy (for example, 29.12.2026). Right section is a compact current-week calendar table with the current month and year in uppercase above seven equally weighted Sunday-to-Saturday columns. Weekday headings and date numbers occupy separate cells; Friday and Saturday stay red and today's column is green, with current-day highlighting taking priority on a holiday. Label sizes adapt to widget width/font scaling. The current week can include dates from an adjacent month. At small widget sizes the week section continues to hide, as before. All other widgets, glass renderer, icon and signing key remain unchanged.
+
+
+## v1.7 — Bangladesh calendar
+- Calendar's seven columns now start with Sunday and end with Saturday. Fridays and Saturdays use red date text and red weekday headings.
+- Nationwide Bangladesh government general/executive holiday dates are red. Offline data includes the published 2026 and 2027 annual gazettes, with verified extra 2026 national holidays (11–12 February, 18 March, 25 May). Optional/religion-specific leave and the three hill-district-only Chaitra Sankranti holiday are excluded. Future years without a bundled gazette show weekend red only. Moon-dependent calendar dates may change and new orders require data updates. Fridays/Saturdays stay red as requested even on exceptional declared working weekends.
+- Today remains green-highlighted. On a red holiday, the date stays red with a contrasting dark green selection and green outline.
+- Removed ENGLISH label; Gregorian weekday/date still displayed. Hijri heading and day/month/year now use Bengali text/numerals, reusing the prayer widget's Hijri correction setting. The smaller month-only layout is preserved.
+- Clock widget (including live seconds), all other widget designs, glass renderer, app icon, signing key and package ID are unchanged.
+
+### Holiday source documents
+- 2026 annual government gazette, 12 November 2025: https://www.dpp.gov.bd/upload_file/gazettes/59216_19984.pdf
+- 2027 annual government gazette, 13 November 2026: https://www.dpp.gov.bd/upload_file/gazettes/63490_17920.pdf
+- 2026 national election holiday extension, 11–12 February: https://www.supremecourt.gov.bd/resources/contents/notice_20260127_01.pdf
+- 2026 additional 18 March holiday: https://www.bb.org.bd/mediaroom/circulars/fid/mar102026dfiml06.pdf
+- 2026 additional 25 May holiday: https://mopa.gov.bd/pages/go-ultimates/6a05a5f37aa29b4dab96c229
+
+
+## v1.8 — Bangladesh Holiday Widget
+A separate native home-screen widget combines a large remaining-day count with the next government holiday name, weekday and Bengali Gregorian date, plus the current month's government holidays on a continuous glass panel. From 29 December 2026 the bundled schedule gives Shab-e-Barat on Sunday 24 January 2027 (26 days remaining). All dates in the current month are included even after they pass. Consecutive dates with the same event are grouped into ranges; overlapping occasions retain both names. Ordinary weekends are not included in the holiday list or countdown (an official public holiday falling on a weekend is included). If today is a public holiday it shows “আজ”; after the known schedule ends it asks for a new list rather than inventing a date.
+
+Tap the widget to open the complete, readable current-month list with individual dates. The widget refreshes according to Bangladesh local dates at midnight, on date/time/boot/package-change events and on periodic/foreground refresh. Android may delay inexact alarm updates; tapping the widget refreshes its content. Optional exact alarm access from Namaz settings is reused if already granted, with no new permission prompt.
+
+The holiday data uses the same dates as v1.7, with event descriptions and moon-dependent markers. The 2026–2027 government gazettes are linked above. 2027 holiday names were cross-checked against the published government notice and its reporting, including Jumuatul Wida on 5 March and Eid-ul-Fitr on 10 March; religious dates remain subject to change. No new unofficial dates were added. The other widgets, signature, glass renderer and app icon are unchanged. The obsolete v1.3 TaskPaging class and unused widget_todo_prism layout were removed to keep the full ZIP under 100 files; the live scrollable Todo widget is unchanged.

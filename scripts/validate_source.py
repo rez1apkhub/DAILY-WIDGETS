@@ -27,7 +27,7 @@ for receiver in providers:
     for meta in receiver.findall('meta-data'):
         if meta.get(ns+'name')=='android.appwidget.provider':
             assert (res/'xml'/(meta.get(ns+'resource').split('/')[-1]+'.xml')).exists()
-assert len(providers)==22
+assert len(providers)==23
 assert (root/'app/debug.keystore').exists()
 assert (root/'.github/workflows/build.yml').exists()
 print(f'Validated {len(xmls)} XML files, {len(sources)} Java file references and {len(providers)} providers.')

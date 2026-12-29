@@ -18,37 +18,37 @@
                 android:layout_marginTop="3dp" android:layoutDirection="ltr">
                 <TextView android:id="@+id/calendar_weekday_0" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Mon" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Sun" android:textColor="#D9F5FF"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
                 <TextView android:id="@+id/calendar_weekday_1" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Tue" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Mon" android:textColor="#D9F5FF"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
                 <TextView android:id="@+id/calendar_weekday_2" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Wed" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Tue" android:textColor="#D9F5FF"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
                 <TextView android:id="@+id/calendar_weekday_3" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Thu" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Wed" android:textColor="#D9F5FF"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
                 <TextView android:id="@+id/calendar_weekday_4" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Fri" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Thu" android:textColor="#D9F5FF"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
                 <TextView android:id="@+id/calendar_weekday_5" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Sat" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Fri" android:textColor="#FF6373"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
                 <TextView android:id="@+id/calendar_weekday_6" android:layout_width="0dp"
                     android:layout_height="wrap_content" android:layout_weight="1"
-                    android:gravity="center" android:text="Sun" android:textColor="#D9F5FF"
+                    android:gravity="center" android:text="Sat" android:textColor="#FF6373"
                     android:textSize="9sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:singleLine="true" android:maxLines="1"
                     android:includeFontPadding="false"/>
             </LinearLayout>
@@ -344,10 +344,6 @@
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
                 android:layout_weight="1" android:orientation="vertical" android:gravity="center">
-                <TextView android:id="@+id/calendar_label_english" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:gravity="center" android:text="ENGLISH"
-                    android:textColor="#B9F6FF" android:textSize="9sp" android:textStyle="bold"
-                    android:includeFontPadding="false" android:maxLines="1"/>
                 <TextView android:id="@+id/calendar_value_english" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF"
                     android:textSize="12sp" android:textStyle="bold" android:includeFontPadding="false"
@@ -373,12 +369,12 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
                 android:layout_weight="1" android:orientation="vertical" android:gravity="center">
                 <TextView android:id="@+id/calendar_label_hijri" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:gravity="center" android:text="HIJRI"
+                    android:layout_height="wrap_content" android:gravity="center" android:text="হিজরি"
                     android:textColor="#B9F6FF" android:textSize="9sp" android:textStyle="bold"
                     android:includeFontPadding="false" android:maxLines="1"/>
                 <TextView android:id="@+id/calendar_value_hijri" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF"
-                    android:textSize="12sp" android:textStyle="bold" android:includeFontPadding="false"
+                    android:textSize="12sp" android:textStyle="bold" android:includeFontPadding="true"
                     android:maxLines="2" android:ellipsize="end"/>
             </LinearLayout>
         </LinearLayout>
