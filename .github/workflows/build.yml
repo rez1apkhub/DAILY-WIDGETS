@@ -27,8 +27,23 @@ jobs:
           java -cp /tmp/daily-widget-checks com.essential.widgets.LogicChecks
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify packaged APK widget registration
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [[ ! -x "$ANALYZER" ]]; then
+            ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/apkanalyzer' | sort -V | tail -n 1)"
+          fi
+          test -x "$ANALYZER"
+          "$ANALYZER" manifest print "$APK" > /tmp/daily-widgets-apk-manifest.xml
+          python3 scripts/validate_source.py --apk "$APK" --apk-manifest /tmp/daily-widgets-apk-manifest.xml
+          mkdir -p release-apk
+          cp "$APK" release-apk/DAILY-WIDGETS-V2.3.apk
+          sha256sum release-apk/DAILY-WIDGETS-V2.3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: DailyWidgets-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: DAILY-WIDGETS-V2.3-run-${{ github.run_number }}
+          path: release-apk/DAILY-WIDGETS-V2.3.apk
           if-no-files-found: error
