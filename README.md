@@ -91,3 +91,6 @@ New widgets now have separate, named launcher previews and appear first in the a
 
 ### V2.3
 Responsive IPV-inspired glass dashboard; normal (optional lock-only Accessibility) and secure Device Admin locking; green glow; Smart Alarm with three app-owned on/off alarm slots and phone Clock shortcut; Live Stopwatch, Quick Timer and Day Progress. Includes the V2.2.1 widget discovery improvements, 45 providers in total. Review DEVELOPMENT.md for permissions, testing boundaries and deployment.
+
+### V2.3.1 verification hotfix
+Apply to the existing V2.3 source tree. Replaces SDK text-manifest parsing with direct binary manifest validation, keeps the 45-provider and DEX-class verification gate, and changes the expected version/artifact to V2.3.1. No app feature or appearance changes. See DEVELOPMENT.md.

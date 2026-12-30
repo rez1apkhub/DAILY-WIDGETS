@@ -137,3 +137,9 @@ Open DAILY WIDGETS → Check Android widget availability. A successfully registe
 2. Open Smart Alarm & Timer → Smart Alarm settings. Grant precise alarm and notification access if desired, save labels/times/repeats and toggle the slots. Test a one-time alarm a few minutes ahead while the phone is asleep. Test OFF cancels it. Alarm icon opens the phone Clock; the gear opens the app's own saved alarms. The widget only toggles these three app-owned alarms.
 3. Try the three new widgets from the Gallery. Size Smart Alarm at 3×2 (or larger) to see every slot; smaller widgets hide lower rows.
 4. Check the 45/45 registration report from Settings. Verify old task and widget data, app icon, layout and signature.
+
+## V2.3.1 — packaged APK verification hotfix (versionCode 17)
+
+The V2.3 GitHub Actions screenshot showed Java/Android build had reached the post-build gate, but the SDK tool's printed manifest was rejected as malformed XML. The precise invalid character is not available in the screenshot. The workflow now reads the packaged binary AndroidManifest.xml from the APK itself. The independent verification still requires the correct package, version, exact 45 widget provider declarations, expected screen-lock/alarm components, and every expected DEX class. No verification failure is skipped. Added regression fixtures for UTF-8 and UTF-16 strings (including long strings, ampersands and multilingual text), wrong version, missing provider/class and malformed binary data. The fixtures are synthetic, not actual compiled APKs. Actual packaged-APK verification runs in CI.
+
+Overlay this small hotfix on the already updated V2.3 repository (including the hidden .github/workflows/build.yml path), commit once, wait for the uniquely named V2.3.1 artifact, and update in place. The Java source, user data, icon, widgets and signing key are unchanged. Do not delete the existing repository.

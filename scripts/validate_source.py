@@ -4,6 +4,7 @@ import argparse
 import struct
 import zipfile
 import xml.etree.ElementTree as ET
+from apk_manifest import read_manifest
 
 root=Path(__file__).resolve().parents[1]
 main=root/'app/src/main'
@@ -60,15 +61,15 @@ print('Verified 22 distinct new widget registrations and launcher previews.')
 # Optional post-build verification, executed in CI against the actual delivered APK.
 parser=argparse.ArgumentParser()
 parser.add_argument('--apk',type=Path)
-parser.add_argument('--apk-manifest',type=Path)
 args=parser.parse_args()
-if args.apk or args.apk_manifest:
-    assert args.apk and args.apk_manifest
-    compiled=ET.parse(args.apk_manifest).getroot()
+if args.apk:
+    # Read the actual APK binary manifest, not SDK-generated text.
+    with zipfile.ZipFile(args.apk) as apk:
+        compiled=read_manifest(apk.read('AndroidManifest.xml'))
     package=compiled.get('package')
     assert package=='com.essential.widgets',package
-    assert compiled.get(ns+'versionName')=='2.3',compiled.get(ns+'versionName')
-    assert compiled.get(ns+'versionCode')=='16',compiled.get(ns+'versionCode')
+    assert compiled.get(ns+'versionName')=='2.3.1',compiled.get(ns+'versionName')
+    assert compiled.get(ns+'versionCode')=='17',compiled.get(ns+'versionCode')
     def fqcn(name):
         if name.startswith('.'):return package+name
         if '.' not in name:return package+'.'+name
@@ -77,6 +78,14 @@ if args.apk or args.apk_manifest:
     actual={fqcn(r.get(ns+'name')) for r in compiled.findall('./application/receiver')
         if any(m.get(ns+'name')=='android.appwidget.provider' for m in r.findall('meta-data'))}
     assert actual==wanted,('Compiled APK widget registration mismatch',sorted(wanted-actual),sorted(actual-wanted))
+    required_components={
+        'receiver': {package+'.LifeWidgets$LockAdmin', package+'.AlarmEngine$Receiver'},
+        'service': {package+'.LockAccess', package+'.AlarmEngine$RingService'},
+        'activity': {package+'.LifeSettings'},
+    }
+    for tag, expected in required_components.items():
+        actual_components={fqcn(r.get(ns+'name')) for r in compiled.findall('./application/'+tag)}
+        assert expected<=actual_components, ('Missing '+tag, sorted(expected-actual_components))
     # Verify that the declared provider classes are in the APK DEX class definitions,
     # not merely strings in the source or manifest. Handles multidex.
     def dex_classes(data):
@@ -106,4 +115,4 @@ if args.apk or args.apk_manifest:
     assert package+'.LockAccess' in classes
     assert package+'.AlarmEngine$Receiver' in classes
     assert package+'.AlarmEngine$RingService' in classes
-    print('APK VERIFIED: version 2.3 (16), 45 manifest providers, all 45 compiled DEX classes, screen-lock admin and settings.')
+    print('APK VERIFIED: version 2.3.1 (17), 45 manifest providers, all 45 compiled DEX classes, lock/alarm receivers and services, and settings.')
