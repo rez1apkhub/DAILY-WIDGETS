@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p /tmp/daily-widget-checks
-          javac -d /tmp/daily-widget-checks app/src/main/java/com/essential/widgets/{WeekGrid,CalendarGrid,BanglaDate,PrayerSchedule,PrayerTable,BangladeshHolidays}.java scripts/LogicChecks.java
+          javac -d /tmp/daily-widget-checks app/src/main/java/com/essential/widgets/{WeekGrid,CalendarGrid,BanglaDate,PrayerSchedule,PrayerTable,BangladeshHolidays,LifeLogic}.java scripts/LogicChecks.java
           java -cp /tmp/daily-widget-checks com.essential.widgets.LogicChecks
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
