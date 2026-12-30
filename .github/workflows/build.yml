@@ -18,9 +18,9 @@ jobs:
         shell: bash
         run: bash scripts/prepare_android_sdk.sh
       - name: Validate source resources
-        run: python3 scripts/validate_source.py
-      - name: Test APK verification logic
-        run: python3 scripts/test_apk_manifest.py
+        run: |
+          python3 scripts/validate_source.py
+          python3 scripts/test_apk_manifest.py
       - name: Check date and prayer calculations
         shell: bash
         run: |
@@ -36,10 +36,10 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           python3 scripts/validate_source.py --apk "$APK"
           mkdir -p release-apk
-          cp "$APK" release-apk/DAILY-WIDGETS-V2.3.apk
-          sha256sum release-apk/DAILY-WIDGETS-V2.3.apk
+          cp "$APK" release-apk/DAILY-WIDGETS-V2.4.apk
+          sha256sum release-apk/DAILY-WIDGETS-V2.4.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: DAILY-WIDGETS-V2.3-run-${{ github.run_number }}
-          path: release-apk/DAILY-WIDGETS-V2.3.apk
+          name: DAILY-WIDGETS-V2.4-run-${{ github.run_number }}
+          path: release-apk/DAILY-WIDGETS-V2.4.apk
           if-no-files-found: error
