@@ -19,6 +19,8 @@ jobs:
         run: bash scripts/prepare_android_sdk.sh
       - name: Validate source resources
         run: python3 scripts/validate_source.py
+      - name: Test APK verification logic
+        run: python3 scripts/test_apk_manifest.py
       - name: Check date and prayer calculations
         shell: bash
         run: |
@@ -32,13 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
-          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          if [[ ! -x "$ANALYZER" ]]; then
-            ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/apkanalyzer' | sort -V | tail -n 1)"
-          fi
-          test -x "$ANALYZER"
-          "$ANALYZER" manifest print "$APK" > /tmp/daily-widgets-apk-manifest.xml
-          python3 scripts/validate_source.py --apk "$APK" --apk-manifest /tmp/daily-widgets-apk-manifest.xml
+          python3 scripts/validate_source.py --apk "$APK"
           mkdir -p release-apk
           cp "$APK" release-apk/DAILY-WIDGETS-V2.3.apk
           sha256sum release-apk/DAILY-WIDGETS-V2.3.apk
