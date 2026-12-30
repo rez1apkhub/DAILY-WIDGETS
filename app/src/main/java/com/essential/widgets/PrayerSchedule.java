@@ -47,6 +47,13 @@ final class PrayerSchedule {
         if(minute<0||minute>=1440)throw new IllegalArgumentException("Sunrise outside local day");
         return minute;
     }
+    static int sunset(LocalDate date,double lat,double lon,ZoneId zone){
+        LifeLogic.checkCoordinates(lat,lon);
+        double[] solar=solar(date,lat,lon,zone);
+        double raw=solar[2]+hour(solar[0],solar[1],-.833);
+        if(!Double.isFinite(raw)||raw<0||raw>=1440)throw new IllegalArgumentException("Sunset unavailable");
+        return (int)Math.round(raw);
+    }
     private static double hour(double phi,double decl,double altitude){
         double cos=(Math.sin(Math.toRadians(altitude))-Math.sin(phi)*Math.sin(decl))/(Math.cos(phi)*Math.cos(decl));
         return 4*Math.toDegrees(Math.acos(cos));

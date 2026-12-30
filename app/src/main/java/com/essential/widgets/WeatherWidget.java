@@ -83,7 +83,7 @@ public class WeatherWidget extends Base {
             }
         }
         refresh(c, WeatherWidget.class);
-        refresh(c,Extra.DashboardCard.class);
+        refresh(c,Extra.DashboardCard.class);refresh(c,LifeWidgets.ComposerCard.class);
     }
 
     private static JSONObject get(String address) throws Exception {

@@ -18,7 +18,7 @@ final class Tasks {
 
     private static void save(Context c, JSONArray list) {
         Base.prefs(c).edit().putString("tasks", list.toString()).apply();
-        Base.refresh(c, TodoWidget.class);
+        Base.refresh(c, TodoWidget.class);Base.refresh(c,LifeWidgets.ComposerCard.class);
     }
 
     static void add(Context c, String text) {

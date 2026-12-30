@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);page.addView(row2);
         homeTile(row2,"⚙","Content & preferences",4,v->showContent());
         homeTile(row2,"↻","Backup / Restore",2,v->backupMenu());
+        button("New widget settings", v->startActivity(LifeWidgets.config(this,"directory",-1)));
         footer("Developed by Md. Rezwanul Islam");
         title("Notes & tasks", 18);
         title("To-do", 18);
@@ -149,7 +150,7 @@ public class MainActivity extends Activity {
             if(i==0)in.putExtra(Intent.EXTRA_TITLE,"DailyWidgets-backup.json");startActivityForResult(in,i==0?102:103);
         }).setNegativeButton("Cancel",null).show();
     }
-    private boolean allowedBackup(String key){return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
+    private boolean allowedBackup(String key){if(key.startsWith("life."))return java.util.Arrays.asList("life.shiftName","life.shiftStart","life.shiftEnd","life.reminders","life.birthdays","life.bills","life.focusWorkMin","life.focusBreakMin","life.habitName0","life.habitName1","life.habitName2","life.stepsGoal","life.rateBase","life.rateAmount").contains(key)||key.matches("life\\.habit\\.[0-2]\\.\\d{4}-\\d{2}-\\d{2}");return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         try{
@@ -168,12 +169,12 @@ public class MainActivity extends Activity {
             }else if(request==103){
                 String json;try(InputStream in=getContentResolver().openInputStream(data.getData());ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(out.size()+n>500000)throw new IOException("Too large");out.write(buf,0,n);}json=out.toString("UTF-8");}
                 JSONObject obj=new JSONObject(json);if(obj.optInt("format")!=1)throw new IOException("Format");
-                new AlertDialog.Builder(this).setTitle("Restore backup?").setMessage("This replaces backed-up settings and text data. Photos and widget positions are not included.").setNegativeButton("Cancel",null).setPositiveButton("Restore",(d,w)->{
+                new AlertDialog.Builder(this).setTitle("Restore backup?").setMessage("This replaces backed-up settings and text data. Photos, widget positions, contact details, QR contents and live tracking are not included.").setNegativeButton("Cancel",null).setPositiveButton("Restore",(d,w)->{
                     android.content.SharedPreferences.Editor e=Base.prefs(this).edit();
                     for(java.util.Iterator<String> keys=obj.keys();keys.hasNext();){String key=keys.next();if(!allowedBackup(key))continue;Object val=obj.opt(key);
                         boolean integer=java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasbih","water").contains(key);
                         if(integer&&val instanceof Number)e.putInt(key,((Number)val).intValue());else if(!integer&&val instanceof String)e.putString(key,(String)val);}
-                    e.remove("temp").remove("condition").remove("range").remove("forecast").apply();note.setText(Base.prefs(this).getString("note",""));showTasks();Base.refreshAll(this);toast("Restored");
+                    e.remove("temp").remove("condition").remove("range").remove("forecast").apply();note.setText(Base.prefs(this).getString("note",""));showTasks();Base.refreshAll(this);LifeData.schedule(this);toast("Restored");
                 }).show();
             }
         }catch(Exception e){toast("Unable to read or save file");}

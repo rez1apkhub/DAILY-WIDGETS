@@ -61,7 +61,7 @@ public class PrayerSettingsActivity extends Activity {
                 preview.setText(display.toString());
                 android.content.SharedPreferences.Editor e=Base.prefs(this).edit();
                 for(int i=0;i<KEYS.length;i++)e.putString(KEYS[i],updated[i]);
-                e.apply();Base.refresh(this,PrayerTimesWidget.class);Base.refresh(this,Extra.CalendarCard.class);
+                e.apply();Base.refresh(this,PrayerTimesWidget.class);Base.refresh(this,Extra.CalendarCard.class);LifeWidgets.update(this);
                 Toast.makeText(this,"Prayer times saved",Toast.LENGTH_SHORT).show();
             }catch(Exception ex){preview.setText("Check coordinates, time zone, angles and offsets. Times may be unavailable at high latitudes.");}
         };

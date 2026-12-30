@@ -4,6 +4,12 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -100,5 +106,28 @@
     </intent-filter>
     <meta-data android:name="android.appwidget.provider" android:resource="@xml/holiday_info"/>
 </receiver>
+<activity android:name=".LifeSettings" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+<receiver android:name=".LifeWidgets$LockAdmin" android:label="Daily Widgets screen lock" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN"><meta-data android:name="android.app.device_admin" android:resource="@xml/screen_lock_admin"/><intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter></receiver>
+<receiver android:name=".LifeWidgets$Refresh" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.DATE_CHANGED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/><action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED"/></intent-filter></receiver>
+<service android:name=".LifeWidgets$StepService" android:exported="false" android:foregroundServiceType="health"/>
+<receiver android:name=".LifeWidgets$LockCard" android:label="One Touch Lock" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/lock_info"/></receiver>
+<receiver android:name=".LifeWidgets$ShiftCard" android:label="Office Duty / Shift" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$AgendaCard" android:label="Daily Agenda" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$ReminderCard" android:label="Smart Reminders" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$RamadanCard" android:label="Ramadan Sehri &amp; Iftar" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$SunCard" android:label="Sunrise &amp; Sunset" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$QiblaCard" android:label="Qibla Direction" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$FaithCard" android:label="Daily Quran &amp; Hadith" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$FocusCard" android:label="Focus Timer" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$ContactsCard" android:label="Quick Contacts" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$HabitCard" android:label="Habit Tracker" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$AlarmCard" android:label="Next Alarm" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$UsageCard" android:label="Data Usage" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$StepsCard" android:label="Daily Steps" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$QrCard" android:label="QR Card" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$CurrencyCard" android:label="Currency Converter" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$BirthdayCard" android:label="Birthday &amp; Anniversary" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$BillCard" android:label="Bill Tracker" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/life_info"/></receiver>
+<receiver android:name=".LifeWidgets$ComposerCard" android:label="Smart Widget Composer" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/composer_info"/></receiver>
 </application>
 </manifest>

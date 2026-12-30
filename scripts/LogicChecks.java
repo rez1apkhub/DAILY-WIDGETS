@@ -115,6 +115,17 @@ public class LogicChecks {
         boolean unavailable=false;try{PrayerSchedule.calculate(LocalDate.of(2026,6,21),80,0,ZoneId.of("UTC"),18,18,2,zero);}catch(IllegalArgumentException e){unavailable=true;}
         check(unavailable,"Polar unavailable");
         System.out.println("PASS: 2412 month grids, week rollover, resize, Bangla new year, 365 Dhaka schedules, Asr convention, offsets and polar handling.");
+        LifeLogic.Shift early=LifeLogic.shift(testDay.atTime(2,0).atZone(zone),LocalTime.of(22,0),LocalTime.of(6,0));
+        check(early.active&&early.start.toLocalDate().equals(testDay.minusDays(1))&&early.end.toLocalDate().equals(testDay),"Overnight shift");
+        LifeLogic.Shift off=LifeLogic.shift(testDay.atTime(6,0).atZone(zone),LocalTime.of(22,0),LocalTime.of(6,0));
+        check(!off.active&&off.nextBoundary.equals(testDay.atTime(22,0).atZone(zone)),"Shift boundary");
+        check(LifeLogic.anniversary(MonthDay.of(2,29),LocalDate.of(2027,2,27)).equals(LocalDate.of(2027,2,28)),"Leap birthday");
+        check(LifeLogic.anniversary(MonthDay.of(1,1),testDay).equals(LocalDate.of(2027,1,1)),"Annual rollover");
+        check(LifeLogic.bearing(23.8103,90.4125)>270&&LifeLogic.bearing(23.8103,90.4125)<285,"Dhaka Qibla bearing");
+        check(LifeLogic.distanceKm(23.8103,90.4125)>4900&&LifeLogic.distanceKm(23.8103,90.4125)<5500,"Dhaka Kaaba distance");
+        check(LifeLogic.duration(3661000).equals("01:01:01")&&LifeLogic.duration(-5).equals("00:00:00"),"Countdown");
+        check(PrayerSchedule.sunset(testDay,23.8103,90.4125,zone)>sunrise,"Solar ordering");
+        System.out.println("PASS: overnight duty, boundary, annual event, Qibla, duration and sunset.");
         System.out.println("Sample calculated Dhaka 2026-12-28: "+Arrays.toString(sample)+" minutes after midnight");
     }
 }

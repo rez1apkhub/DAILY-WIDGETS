@@ -20,14 +20,14 @@ for file in sources:
             assert any(p.stem==name for p in res.glob(f'{kind}*/*')),(file,kind,name)
 ns='{http://schemas.android.com/apk/res/android}'
 manifest=ET.parse(main/'AndroidManifest.xml')
-providers=manifest.findall('./application/receiver')
+providers=[r for r in manifest.findall('./application/receiver') if any(m.get(ns+'name')=='android.appwidget.provider' for m in r.findall('meta-data'))]
 for receiver in providers:
     cls=receiver.get(ns+'name').split('$')[0][1:]
     assert (main/'java/com/essential/widgets'/f'{cls}.java').exists(),cls
     for meta in receiver.findall('meta-data'):
         if meta.get(ns+'name')=='android.appwidget.provider':
             assert (res/'xml'/(meta.get(ns+'resource').split('/')[-1]+'.xml')).exists()
-assert len(providers)==23
+assert len(providers)==42
 assert (root/'app/debug.keystore').exists()
 assert (root/'.github/workflows/build.yml').exists()
 print(f'Validated {len(xmls)} XML files, {len(sources)} Java file references and {len(providers)} providers.')
