@@ -53,7 +53,10 @@ public class LifeSettings extends Activity implements SensorEventListener {
             case "focus":focus();break;
             case "contacts":contacts();break;
             case "habit":habit();break;
-            case "alarm":hint("Shows the next alarm reported by Android. Some third-party alarm apps do not publish their next alarm.");button("Open system alarms",()->startActivity(new Intent(AlarmClock.ACTION_SHOW_ALARMS)));break;
+            case "alarm":alarms();break;
+            case "stopwatch":hint("Elapsed time is shared across stopwatch widgets. The timer pauses on reboot; unsaved running time after the last pause is not retained.");button("Start",()->{LifeWidgets.stopwatchAction(this,0);render();});button("Pause",()->{LifeWidgets.stopwatchAction(this,1);render();});button("Reset",()->{LifeWidgets.stopwatchAction(this,2);render();});status.setText(LifeLogic.duration(LifeWidgets.stopwatchElapsed(this)));button("Add Stopwatch widget",()->GalleryActivity.requestPin(this,LifeWidgets.StopwatchCard.class));break;
+            case "timer":quickTimer();break;
+            case "progress":hint("Shows the percentage of current day, month and year elapsed. Updates at launcher refresh intervals or with the Refresh button.");button("Add Day Progress widget",()->GalleryActivity.requestPin(this,LifeWidgets.ProgressCard.class));break;
             case "usage":usage();break;
             case "steps":steps();break;
             case "qr":qr();break;
@@ -64,11 +67,70 @@ public class LifeSettings extends Activity implements SensorEventListener {
         button("Back",this::finish);
     }
     void lock(){
-        hint("One tap locks the screen. Enable the optional Android device-admin permission once. Only the force-lock policy is requested. Some devices require PIN, pattern or password before biometric unlock after locking. Deactivate here or in system settings before uninstalling.");
-        button("Activate screen-lock permission",()->{Intent i=new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,LifeWidgets.admin(this)).putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,"Allows only one-touch screen locking.");startActivityForResult(i,101);});
-        button("Test: lock now",()->{if(!LifeWidgets.adminEnabled(this)){toast("Activate permission first");return;}((DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE)).lockNow();});
-        button("Deactivate screen-lock permission",()->{((DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(LifeWidgets.admin(this));LifeWidgets.update(this);status.setText("Permission disabled");});
-        status.setText(LifeWidgets.adminEnabled(this)?"Permission active":"Setup required");
+        button("Add One Touch Screen Lock widget",()->GalleryActivity.requestPin(this,LifeWidgets.LockCard.class));
+        button("Widget availability",()->GalleryActivity.showReport(this));
+        hint("Recommended: Normal screen lock uses the Android system lock action (Android 9+). Fingerprint and face unlock remain subject to Android and device security rules. This optional service never reads screen content or notifications.");
+        button("Use normal lock / enable Accessibility",()->{
+            if(Build.VERSION.SDK_INT<28){toast("Normal lock needs Android 9 or later");return;}
+            put("lockMode","normal");Base.refresh(this,LifeWidgets.LockCard.class);
+            if(!LockAccess.normalReady())startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            else status.setText(LockAccess.status(this));
+        });
+        hint("Secure Device Admin lock is a separate optional mode. Android requires strong authentication after forced lock.");
+        button("Use secure Device Admin mode",()->{
+            put("lockMode","secure");Base.refresh(this,LifeWidgets.LockCard.class);
+            if(!LifeWidgets.adminEnabled(this)){Intent i=new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,LifeWidgets.admin(this)).putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,"Force-lock mode requires PIN/password after locking.");startActivityForResult(i,101);}
+            else status.setText(LockAccess.status(this));
+        });
+        button("Add lock shortcut (optional launcher fallback)",()->{
+            android.content.pm.ShortcutManager sm=getSystemService(android.content.pm.ShortcutManager.class);
+            if(sm==null||!sm.isRequestPinShortcutSupported()){toast("This launcher does not support pinned shortcuts.");return;}
+            Intent i=new Intent(this,ShortcutActivity.class).setAction(Intent.ACTION_VIEW).putExtra("code",12);
+            android.content.pm.ShortcutInfo info=new android.content.pm.ShortcutInfo.Builder(this,"screen_lock")
+                .setShortLabel("Lock screen").setLongLabel("One Touch Screen Lock")
+                .setIcon(android.graphics.drawable.Icon.createWithResource(this,R.drawable.lock_preview))
+                .setIntent(i).build();
+            if(sm.requestPinShortcut(info,null))toast("Confirm Add on the launcher if prompted.");
+            else toast("Launcher declined shortcut");
+        });
+        button("Test: lock now",()->{if(!LockAccess.lock(this))toast("Choose and enable a lock mode first");});
+        button("Deactivate old Device Admin permission",()->{if(LifeWidgets.adminEnabled(this))((DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(LifeWidgets.admin(this));put("lockMode","normal");Base.refresh(this,LifeWidgets.LockCard.class);status.setText(LockAccess.status(this));});
+        status.setText(LockAccess.status(this));
+    }
+    void alarms(){
+        hint("These three saved alarms belong to DAILY WIDGETS. Android does not expose the saved list from other Clock apps. Open the phone's own Clock separately.");
+        button("Open default phone Alarm / Clock",()->AlarmEngine.openClock(this));
+        button("Add Smart Alarm widget",()->GalleryActivity.requestPin(this,LifeWidgets.AlarmCard.class));
+        button("Allow precise alarms",this::exact);button("Allow notifications",this::permissions);button("Notification settings",()->startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));
+        button("Stop ringing",()->{stopService(new Intent(this,AlarmEngine.RingService.class));((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(AlarmEngine.NOTIFICATION);});
+        for(int i=0;i<AlarmEngine.COUNT;i++){
+            final int n=i;
+            line("Alarm "+(i+1),18,LifeWidgets.GREEN);
+            EditText name=edit("Label",AlarmEngine.label(this,i));
+            EditText time=edit("Time (HH:mm)",AlarmEngine.textTime(this,i));
+            button("Choose time",()->{int current=AlarmEngine.time(this,n);new TimePickerDialog(this,(picker,hour,minute)->time.setText(String.format(java.util.Locale.US,"%02d:%02d",hour,minute)),current/60,current%60,true).show();});
+            Spinner mode=select("Repeat",new String[]{"Once","Daily","Sun–Thu"},AlarmEngine.repeatText(AlarmEngine.repeat(this,i)));
+            button("Save alarm "+(i+1),()->{
+                LocalTime t=LocalTime.parse(value(time));String label=value(name);if(label.isEmpty())label="Alarm "+(n+1);
+                AlarmEngine.save(this,n,t.getHour()*60+t.getMinute(),mode.getSelectedItemPosition(),label);
+                AlarmEngine.refresh(this);toast("Saved");render();
+            });
+            button(AlarmEngine.enabled(this,i)?"Turn OFF":"Turn ON",()->{
+                if(!AlarmEngine.toggle(this,n))toast(AlarmEngine.blocked(this).isEmpty()?"Alarm scheduling failed":AlarmEngine.blocked(this));
+                AlarmEngine.refresh(this);render();
+            });
+        }
+        status.setText(AlarmEngine.ready(this)?"Alarm permissions ready":AlarmEngine.blocked(this));
+    }
+    void quickTimer(){
+        hint("Offline timer with an audible alert. Requires precise-alarm and notification permission. A reboot cancels an unfinished timer.");
+        button("Add Quick Timer widget",()->GalleryActivity.requestPin(this,LifeWidgets.TimerCard.class));
+        EditText minutes=edit("Minutes (1–180)","5");
+        button("Start timer",()->{int m=Integer.parseInt(value(minutes));if(!AlarmEngine.startTimer(this,m)){toast(AlarmEngine.blocked(this).isEmpty()?"Use 1–180 minutes":AlarmEngine.blocked(this));return;}AlarmEngine.refresh(this);toast("Timer started");render();});
+        button("Cancel timer",()->{AlarmEngine.stopTimer(this);AlarmEngine.refresh(this);render();});
+        button("Stop ringing",()->{stopService(new Intent(this,AlarmEngine.RingService.class));((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(AlarmEngine.NOTIFICATION);});
+        button("Allow precise alarms",this::exact);button("Allow notifications",this::permissions);
+        status.setText(AlarmEngine.timerRemaining(this)>0?LifeLogic.duration(AlarmEngine.timerRemaining(this)):AlarmEngine.ready(this)?"Ready":AlarmEngine.blocked(this));
     }
     void shift(){
         EditText name=edit("Duty name",get("shiftName","Office duty")),start=edit("Start (HH:mm)",get("shiftStart","07:00")),end=edit("End (HH:mm; next day for overnight)",get("shiftEnd","15:00"));
@@ -134,11 +196,11 @@ public class LifeSettings extends Activity implements SensorEventListener {
         hint("Choose four modules independently. Clock updates live; other modules follow their data refresh schedule.");Spinner[] fields=new Spinner[4];for(int i=0;i<4;i++)fields[i]=select("Slot "+(i+1),LifeWidgets.MODULES,LifeWidgets.slot(this,widgetId,i));button("Save widget layout",()->{SharedPreferences.Editor e=Base.prefs(this).edit();for(int i=0;i<4;i++)e.putString("widget."+widgetId+".composer.slot."+i,fields[i].getSelectedItem().toString());e.apply();save();});
     }
     void qibla(){hint("Keep the phone flat and away from magnetic objects. Live direction uses the rotation-vector sensor and local magnetic declination; if unavailable, use the true-north bearing.");try{double b=LifeWidgets.qibla(this);status.setText("True-north Qibla: "+Math.round(b)+"°");compass=new ImageView(this);compass.setImageBitmap(LifeWidgets.compass(b));root.addView(compass,new LinearLayout.LayoutParams(-1,dp(230)));}catch(Exception e){status.setText("Invalid location");}button("Prayer / location settings",()->startActivity(new Intent(this,PrayerSettingsActivity.class)));}
-    @Override protected void onResume(){super.onResume();if(kind==null)return;if(kind.equals("lock")){status.setText(LifeWidgets.adminEnabled(this)?"Permission active":"Setup required");Base.refresh(this,LifeWidgets.LockCard.class);}if(kind.equals("qibla")){sensors=(SensorManager)getSystemService(SENSOR_SERVICE);Sensor s=sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);if(s!=null)sensors.registerListener(this,s,SensorManager.SENSOR_DELAY_UI);}if(kind.equals("usage"))status.setText(LifeData.usageAllowed(this)?"Usage access granted":"Usage access required");LifeData.schedule(this);}
+    @Override protected void onResume(){super.onResume();if(kind==null)return;if(kind.equals("lock")){status.setText(LockAccess.status(this));Base.refresh(this,LifeWidgets.LockCard.class);}if(kind.equals("qibla")){sensors=(SensorManager)getSystemService(SENSOR_SERVICE);Sensor s=sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);if(s!=null)sensors.registerListener(this,s,SensorManager.SENSOR_DELAY_UI);}if(kind.equals("alarm")||kind.equals("timer")){AlarmEngine.ensureScheduled(this);status.setText(AlarmEngine.ready(this)?"Permissions ready":AlarmEngine.blocked(this));AlarmEngine.refresh(this);}if(kind.equals("usage"))status.setText(LifeData.usageAllowed(this)?"Usage access granted":"Usage access required");LifeData.schedule(this);}
     @Override protected void onPause(){if(sensors!=null)sensors.unregisterListener(this);super.onPause();}
     long lastCompass;
     @Override public void onSensorChanged(SensorEvent event){if(compass==null||SystemClock.elapsedRealtime()-lastCompass<100)return;lastCompass=SystemClock.elapsedRealtime();try{float[] r=new float[9],o=new float[3];SensorManager.getRotationMatrixFromVector(r,event.values);SensorManager.getOrientation(r,o);String[] v=PrayerSettingsActivity.read(this);GeomagneticField field=new GeomagneticField(Float.parseFloat(v[1]),Float.parseFloat(v[2]),0,System.currentTimeMillis());double heading=LifeLogic.normalize(Math.toDegrees(o[0])+field.getDeclination()),target=LifeWidgets.qibla(this);compass.setImageBitmap(LifeWidgets.compass(LifeLogic.normalize(target-heading)));status.setText("Heading "+Math.round(heading)+"°  •  Qibla "+Math.round(target)+"°");}catch(Exception ignored){}}
     @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==101){Base.refresh(this,LifeWidgets.LockCard.class);return;}if(request==102&&result==RESULT_OK&&data!=null&&data.getData()!=null&&contactNames!=null){try(Cursor cur=getContentResolver().query(data.getData(),new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER},null,null,null)){if(cur!=null&&cur.moveToFirst()){contactNames[contactIndex].setText(cur.getString(0));contactNumbers[contactIndex].setText(cur.getString(1));}}catch(Exception ex){toast("Unable to read contact; enter manually");}}}
-    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){if(request==121)refreshAsync(()->LifeData.agenda(getApplicationContext()));else if(request==122)toast("Permission granted. Tap Start tracking.");else LifeWidgets.update(this);}}
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){if(request==121)refreshAsync(()->LifeData.agenda(getApplicationContext()));else if(request==122)toast("Permission granted. Tap Start tracking.");else {if(kind.equals("alarm")||kind.equals("timer"))AlarmEngine.ensureScheduled(this);LifeWidgets.update(this);}}}
 }

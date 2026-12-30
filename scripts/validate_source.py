@@ -1,5 +1,8 @@
 from pathlib import Path
 import re
+import argparse
+import struct
+import zipfile
 import xml.etree.ElementTree as ET
 
 root=Path(__file__).resolve().parents[1]
@@ -27,7 +30,80 @@ for receiver in providers:
     for meta in receiver.findall('meta-data'):
         if meta.get(ns+'name')=='android.appwidget.provider':
             assert (res/'xml'/(meta.get(ns+'resource').split('/')[-1]+'.xml')).exists()
-assert len(providers)==42
+assert len(providers)==45
 assert (root/'app/debug.keystore').exists()
 assert (root/'.github/workflows/build.yml').exists()
 print(f'Validated {len(xmls)} XML files, {len(sources)} Java file references and {len(providers)} providers.')
+
+# New launcher entries have unique provider-info resources and distinct named previews.
+new_providers=[r for r in providers if r.get(ns+'name','').startswith('.LifeWidgets$')]
+assert len(new_providers)==22
+new_infos=[]
+new_previews=[]
+for receiver in new_providers:
+    name=receiver.get(ns+'name')
+    assert receiver.get(ns+'label','').startswith('@string/widget_label_'),name
+    assert any(a.get(ns+'name')=='android.appwidget.action.APPWIDGET_UPDATE' for a in receiver.findall('intent-filter/action')),name
+    info_name=[m.get(ns+'resource').split('/')[-1] for m in receiver.findall('meta-data') if m.get(ns+'name')=='android.appwidget.provider'][0]
+    new_infos.append(info_name)
+    info=ET.parse(res/'xml'/(info_name+'.xml')).getroot()
+    assert info.get(ns+'widgetCategory')=='home_screen',name
+    assert info.get(ns+'initialLayout'),name
+    preview=info.get(ns+'previewLayout')
+    assert preview and (res/'layout'/(preview.split('/')[-1]+'.xml')).exists(),name
+    new_previews.append(preview)
+assert len(set(new_infos))==22,'New widgets must use individually named metadata'
+assert len(set(new_previews))==22,'Every new widget must have a distinct launcher preview'
+assert (res/'drawable/lock_preview.xml').exists()
+print('Verified 22 distinct new widget registrations and launcher previews.')
+
+# Optional post-build verification, executed in CI against the actual delivered APK.
+parser=argparse.ArgumentParser()
+parser.add_argument('--apk',type=Path)
+parser.add_argument('--apk-manifest',type=Path)
+args=parser.parse_args()
+if args.apk or args.apk_manifest:
+    assert args.apk and args.apk_manifest
+    compiled=ET.parse(args.apk_manifest).getroot()
+    package=compiled.get('package')
+    assert package=='com.essential.widgets',package
+    assert compiled.get(ns+'versionName')=='2.3',compiled.get(ns+'versionName')
+    assert compiled.get(ns+'versionCode')=='16',compiled.get(ns+'versionCode')
+    def fqcn(name):
+        if name.startswith('.'):return package+name
+        if '.' not in name:return package+'.'+name
+        return name
+    wanted={fqcn(r.get(ns+'name')) for r in providers}
+    actual={fqcn(r.get(ns+'name')) for r in compiled.findall('./application/receiver')
+        if any(m.get(ns+'name')=='android.appwidget.provider' for m in r.findall('meta-data'))}
+    assert actual==wanted,('Compiled APK widget registration mismatch',sorted(wanted-actual),sorted(actual-wanted))
+    # Verify that the declared provider classes are in the APK DEX class definitions,
+    # not merely strings in the source or manifest. Handles multidex.
+    def dex_classes(data):
+        assert data[:4]==b'dex\n','Unsupported DEX format'
+        u32=lambda off:struct.unpack_from('<I',data,off)[0]
+        string_count,string_off=u32(56),u32(60)
+        type_count,type_off=u32(64),u32(68)
+        class_count,class_off=u32(96),u32(100)
+        for i in range(class_count):
+            type_index=u32(class_off+32*i)
+            assert type_index<type_count
+            string_index=u32(type_off+4*type_index)
+            assert string_index<string_count
+            offset=u32(string_off+4*string_index)
+            while data[offset]&128:offset+=1
+            offset+=1 # skip UTF-16 length ULEB128
+            descriptor=data[offset:data.index(0,offset)].decode('utf-8',errors='replace')
+            if descriptor.startswith('L') and descriptor.endswith(';'):
+                yield descriptor[1:-1].replace('/','.')
+    classes=set()
+    with zipfile.ZipFile(args.apk) as apk:
+        for n in apk.namelist():
+            if re.fullmatch(r'classes(?:\d+)?\.dex',n):classes.update(dex_classes(apk.read(n)))
+    assert wanted<=classes,('Provider classes missing from APK DEX',sorted(wanted-classes))
+    assert package+'.LifeWidgets$LockAdmin' in classes
+    assert package+'.LifeSettings' in classes
+    assert package+'.LockAccess' in classes
+    assert package+'.AlarmEngine$Receiver' in classes
+    assert package+'.AlarmEngine$RingService' in classes
+    print('APK VERIFIED: version 2.3 (16), 45 manifest providers, all 45 compiled DEX classes, screen-lock admin and settings.')

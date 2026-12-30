@@ -126,6 +126,14 @@ public class LogicChecks {
         check(LifeLogic.duration(3661000).equals("01:01:01")&&LifeLogic.duration(-5).equals("00:00:00"),"Countdown");
         check(PrayerSchedule.sunset(testDay,23.8103,90.4125,zone)>sunrise,"Solar ordering");
         System.out.println("PASS: overnight duty, boundary, annual event, Qibla, duration and sunset.");
+        ZonedDateTime thursday=LocalDate.of(2026,12,31).atTime(8,0).atZone(zone);
+        check(LifeLogic.nextUserAlarm(thursday,420,2).toLocalDate().equals(LocalDate.of(2027,1,3)),"Sun–Thu alarm skips Friday/Saturday and crosses year");
+        check(LifeLogic.nextUserAlarm(thursday,540,2).equals(thursday.plusHours(1)),"Same-day workday alarm");
+        check(LifeLogic.nextUserAlarm(thursday,420,1).toLocalDate().equals(LocalDate.of(2027,1,1)),"Daily alarm rolls tomorrow");
+        check(LifeLogic.nextUserAlarm(thursday,420,0).toLocalDate().equals(LocalDate.of(2027,1,1)),"One-shot alarm rolls tomorrow");
+        check(LifeLogic.dayProgress(LocalDate.of(2026,12,31).atTime(12,0).atZone(zone))==50,"Noon progress");
+        check(LifeLogic.dayProgress(LocalDate.of(2026,12,31).atStartOfDay(zone))==0,"Midnight progress");
+        System.out.println("PASS: repeat alarm weekend/year rollover, one-shot rollover, day progress.");
         System.out.println("Sample calculated Dhaka 2026-12-28: "+Arrays.toString(sample)+" minutes after midnight");
     }
 }

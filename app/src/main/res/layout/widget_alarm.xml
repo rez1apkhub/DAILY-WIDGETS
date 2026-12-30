@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/glass" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="7dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+<TextView android:id="@+id/alarm_clock" android:layout_width="36dp" android:layout_height="28dp" android:gravity="center" android:text="⏰" android:textColor="#2BFF7E" android:textSize="18sp" android:contentDescription="Open phone alarms"/>
+<TextView android:id="@+id/alarm_header" android:layout_width="0dp" android:layout_weight="1" android:layout_height="28dp" android:gravity="center_vertical" android:text="SMART ALARM" android:textColor="#B5FAFF" android:textStyle="bold" android:textSize="12sp" android:contentDescription="Open phone alarms"/>
+<TextView android:id="@+id/alarm_settings" android:layout_width="42dp" android:layout_height="28dp" android:gravity="center" android:text="⚙" android:textColor="#2BFF7E" android:textSize="20sp" android:contentDescription="Edit saved widget alarms"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/alarm_row0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="2dp" android:paddingBottom="2dp">
+<TextView android:id="@+id/alarm_time0" android:layout_width="58dp" android:layout_height="match_parent" android:gravity="center" android:text="07:00" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold"/>
+<TextView android:id="@+id/alarm_label0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:text="Daily" android:textColor="#DCE8FF" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/alarm_toggle0" android:layout_width="48dp" android:layout_height="match_parent" android:gravity="center" android:text="OFF" android:textColor="#AAC2CA" android:textStyle="bold" android:textSize="12sp" android:background="@drawable/clock_week_cell"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/alarm_row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="2dp" android:paddingBottom="2dp">
+<TextView android:id="@+id/alarm_time1" android:layout_width="58dp" android:layout_height="match_parent" android:gravity="center" android:text="12:00" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold"/>
+<TextView android:id="@+id/alarm_label1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:text="Daily" android:textColor="#DCE8FF" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/alarm_toggle1" android:layout_width="48dp" android:layout_height="match_parent" android:gravity="center" android:text="OFF" android:textColor="#AAC2CA" android:textStyle="bold" android:textSize="12sp" android:background="@drawable/clock_week_cell"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/alarm_row2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="2dp" android:paddingBottom="2dp">
+<TextView android:id="@+id/alarm_time2" android:layout_width="58dp" android:layout_height="match_parent" android:gravity="center" android:text="18:00" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold"/>
+<TextView android:id="@+id/alarm_label2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:text="Daily" android:textColor="#DCE8FF" android:textSize="10sp" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/alarm_toggle2" android:layout_width="48dp" android:layout_height="match_parent" android:gravity="center" android:text="OFF" android:textColor="#AAC2CA" android:textStyle="bold" android:textSize="12sp" android:background="@drawable/clock_week_cell"/>
+</LinearLayout>
+<TextView android:id="@+id/alarm_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Tap clock to open phone alarms" android:textSize="9sp" android:textColor="#B8EBFF" android:maxLines="1" android:ellipsize="end"/>
+</LinearLayout></FrameLayout>

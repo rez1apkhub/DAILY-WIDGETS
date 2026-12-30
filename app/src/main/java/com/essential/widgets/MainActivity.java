@@ -6,11 +6,24 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.Space;
+import android.view.inputmethod.EditorInfo;
+import android.content.res.Configuration;
+import android.view.WindowManager;
 import android.graphics.BitmapFactory;
 import java.io.*;
 import java.util.Map;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -33,10 +46,15 @@ public class MainActivity extends Activity {
     private LinearLayout page;
     private LinearLayout taskList;
     private EditText note;
+    private boolean dashboard=true;
+    private static final int CYAN=0xff30d7ff,PINK=0xffff76cc,PURPLE=0xffb594ff,GOLD=0xffffc85f,GREEN=0xff39f5ae,BLUE=0xff6cafff;
 
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);showDashboard();
+    }
+    private void showNotes(){
+        if(note!=null)saveNote();
+        dashboard=false;
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(20), dp(20), dp(20), dp(32));
@@ -47,16 +65,8 @@ public class MainActivity extends Activity {
         scroll.addView(page);
         setContentView(scroll);
 
-        title("DAILY WIDGETS", 28);
-        title("Personalize", 18);
-        LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);page.addView(row1);
-        homeTile(row1,"◈","Liquid Glass Studio",0,v->startActivity(new Intent(this,StudioActivity.class)));
-        homeTile(row1,"▦","Widget Gallery",5,v->showGallery());
-        LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);page.addView(row2);
-        homeTile(row2,"⚙","Content & preferences",4,v->showContent());
-        homeTile(row2,"↻","Backup / Restore",2,v->backupMenu());
-        button("New widget settings", v->startActivity(LifeWidgets.config(this,"directory",-1)));
-        footer("Developed by Md. Rezwanul Islam");
+        button("‹  Back to DAILY WIDGETS",v->showDashboard());
+        title("PRODUCTIVITY",24);
         title("Notes & tasks", 18);
         title("To-do", 18);
         final EditText task = field("New task", "");
@@ -92,6 +102,94 @@ public class MainActivity extends Activity {
         title("Weather data by Open-Meteo.com", 12);
 
     }
+
+    // Responsive eight-tile home page inspired by the supplied IPV Product Info layout.
+    private void showDashboard(){
+        if(note!=null){saveNote();note=null;}taskList=null;dashboard=true;
+        FrameLayout canvas=new FrameLayout(this);canvas.setFitsSystemWindows(true);
+        canvas.setBackgroundColor(0xff060f20);
+        View backdrop=new View(this){
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c){
+                float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+                paint.setShader(new LinearGradient(0,0,w,h,new int[]{0xff081426,0xff10273a,0xff090c24},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1));paint.setColor(0x244adfff);
+                for(int k=0;k<6;k++)c.drawCircle(w*.03f,h*.13f,dp(32+k*24),paint);
+                paint.setColor(0x247cafff);for(int k=0;k<5;k++)c.drawCircle(w*.93f,h*.88f,dp(28+k*26),paint);
+                paint.setStrokeWidth(dp(1));paint.setColor(0x1862e5ff);
+                for(int i=0;i<7;i++){float y=h*(i+1)/8;float x=(i%2==0?.15f:.72f)*w;c.drawLine(0,y,x,y,paint);c.drawLine(x,y,x+dp(29),y-dp(29),paint);c.drawLine(x+dp(29),y-dp(29),w,y-dp(29),paint);}
+                paint.setStyle(Paint.Style.FILL);
+            }
+        };canvas.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(10),dp(8),dp(10),dp(8));canvas.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(canvas);
+
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);root.addView(header,new LinearLayout.LayoutParams(-1,dp(78)));
+        FrameLayout logo=new FrameLayout(this);logo.setBackground(glassBox(CYAN,24));header.addView(logo,new LinearLayout.LayoutParams(dp(70),dp(70)));
+        ImageView icon=new ImageView(this);icon.setImageResource(getApplicationInfo().icon);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(-1,-1);ip.setMargins(dp(5),dp(5),dp(5),dp(5));logo.addView(icon,ip);
+        LinearLayout name=new LinearLayout(this);name.setOrientation(1);name.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-1,1);np.setMargins(dp(6),0,dp(6),0);header.addView(name,np);
+        TextView appName=text("DAILY",19,Color.WHITE,true);appName.setGravity(Gravity.CENTER);name.addView(appName);
+        TextView appName2=text("WIDGETS",19,0xffd8f7ff,true);appName2.setGravity(Gravity.CENTER);name.addView(appName2);
+        TextView version=text("V"+GalleryActivity.version(this),10,0xff96cfdb,false);version.setGravity(Gravity.CENTER);name.addView(version);
+        TextView credit=text("Developed by\nMd. Rezwanul\nIslam",12,GREEN,true);credit.setGravity(Gravity.CENTER);credit.setShadowLayer(dp(5),0,0,0xff14ff8a);credit.setBackground(glassBox(GREEN,23));header.addView(credit,new LinearLayout.LayoutParams(dp(112),dp(70)));
+        TextView section=text("WIDGET CONTROL CENTER",14,Color.WHITE,true);section.setGravity(Gravity.CENTER);section.setBackground(glassBox(PURPLE,22));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(32));sp.setMargins(0,dp(5),0,dp(5));root.addView(section,sp);
+
+        LinearLayout searchBar=new LinearLayout(this);searchBar.setGravity(Gravity.CENTER_VERTICAL);searchBar.setBackground(glassBox(CYAN,26));LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,dp(44));sr.setMargins(0,0,0,dp(6));root.addView(searchBar,sr);root.setFocusableInTouchMode(true);root.requestFocus();
+        TextView lens=text("⌕",25,0xffa9efff,true);lens.setGravity(Gravity.CENTER);searchBar.addView(lens,new LinearLayout.LayoutParams(dp(42),-1));
+        EditText search=new EditText(this);search.setTextColor(Color.WHITE);search.setHintTextColor(0xffd0e8f4);search.setHint("Search widgets");search.setTextSize(15);search.setSingleLine(true);search.setBackgroundColor(Color.TRANSPARENT);search.setPadding(0,0,0,0);search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);searchBar.addView(search,new LinearLayout.LayoutParams(0,-1,1));
+        Runnable doSearch=()->{Intent i=new Intent(this,GalleryActivity.class).putExtra("search",search.getText().toString().trim());startActivity(i);};
+        TextView go=text("Go",13,CYAN,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->doSearch.run());searchBar.addView(go,new LinearLayout.LayoutParams(dp(44),-1));
+        search.setOnEditorActionListener((v,id,event)->{if(id==EditorInfo.IME_ACTION_SEARCH){doSearch.run();return true;}return false;});lens.setOnClickListener(v->doSearch.run());
+
+        LinearLayout grid=new LinearLayout(this);grid.setOrientation(1);
+        boolean compact=getResources().getConfiguration().screenHeightDp<570;
+        if(compact){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(grid,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));}
+        else root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        String[] icons={"🧩","🔒","⏰","🗓","📝","🕌","🛠","💎"};
+        String[] labels={"Widget\nGallery","One Touch\nScreen Lock","Smart Alarm\n& Timer","Calendar\n& Holidays","Productivity","Islamic\nWidgets","Smart\nUtilities","Liquid Glass\nStudio"};
+        int[] colors={CYAN,GREEN,GOLD,PURPLE,PINK,BLUE,0xff8bdd69,0xffd59bff};
+        Runnable[] actions={this::showGallery,()->openLife("lock"),this::alarmMenu,this::calendarMenu,this::productivityMenu,this::islamicMenu,this::utilityMenu,()->startActivity(new Intent(this,StudioActivity.class))};
+        for(int r=0;r<4;r++){
+            LinearLayout row=new LinearLayout(this);grid.addView(row,new LinearLayout.LayoutParams(-1,compact?dp(105):0,compact?0:1));
+            for(int j=0;j<2;j++){int i=r*2+j;Runnable action=actions[i];dashboardTile(row,icons[i],labels[i],colors[i],action);}
+        }
+        LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(nav,new LinearLayout.LayoutParams(-1,dp(56)));
+        String[] navIcon={"⌂","▦","⚡","⚙"},navName={"Home","Widgets","Tools","Settings"};
+        int[] navColor={CYAN,BLUE,GOLD,PURPLE};
+        Runnable[] navAction={()->{},this::showGallery,this::utilityMenu,this::settingsMenu};
+        for(int i=0;i<4;i++){
+            final Runnable action=navAction[i];TextView tab=text(navIcon[i]+"\n"+navName[i],12,Color.WHITE,true);
+            tab.setGravity(Gravity.CENTER);tab.setBackground(glassBox(navColor[i],20));tab.setShadowLayer(dp(2),0,0,navColor[i]);
+            LinearLayout.LayoutParams t=new LinearLayout.LayoutParams(0,-1,1);t.setMargins(dp(2),dp(4),dp(2),0);nav.addView(tab,t);tab.setOnClickListener(v->action.run());tab.setContentDescription(navName[i]);
+        }
+    }
+    private TextView text(String value,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+    private GradientDrawable gradient(int[] colors,int stroke,int width,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);d.setCornerRadius(dp(radius));d.setStroke(Math.max(1,dp(width)),stroke);return d;}
+    private Drawable glassBox(int tint,int radius){
+        int dark=0xff112136,light=0xff263a50,soft=(tint&0x00ffffff)|0x55000000;
+        int r=Color.red(tint),g=Color.green(tint),b=Color.blue(tint);
+        int col1=Color.rgb((r+3*Color.red(light))/4,(g+3*Color.green(light))/4,(b+3*Color.blue(light))/4);
+        int col2=Color.rgb((r+7*Color.red(dark))/8,(g+7*Color.green(dark))/8,(b+7*Color.blue(dark))/8);
+        GradientDrawable outer=gradient(new int[]{0x5526a8dc,0x22070824},soft,2,radius);
+        GradientDrawable inner=gradient(new int[]{col1,col2,0xff122c39},tint,1,Math.max(5,radius-3));
+        LayerDrawable layers=new LayerDrawable(new Drawable[]{outer,inner});layers.setLayerInset(1,dp(3),dp(3),dp(3),dp(3));return layers;
+    }
+    private void dashboardTile(LinearLayout row,String symbol,String label,int tint,Runnable action){
+        LinearLayout tile=new LinearLayout(this);tile.setOrientation(0);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(9),dp(5),dp(8),dp(5));tile.setBackground(glassBox(tint,24));tile.setElevation(dp(2));
+        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-1,1);tp.setMargins(dp(2),dp(2),dp(2),dp(3));row.addView(tile,tp);
+        TextView icon=text(symbol,31,tint,true);icon.setGravity(Gravity.CENTER);icon.setShadowLayer(dp(5),0,0,tint);icon.setIncludeFontPadding(false);tile.addView(icon,new LinearLayout.LayoutParams(dp(47),-1));
+        TextView caption=text(label,14,Color.WHITE,true);caption.setGravity(Gravity.CENTER_VERTICAL);caption.setMaxLines(3);caption.setShadowLayer(dp(2),0,1,0xff060e18);
+        tile.addView(caption,new LinearLayout.LayoutParams(0,-1,1));tile.setFocusable(true);tile.setContentDescription(label.replace('\n',' '));tile.setOnClickListener(v->action.run());
+    }
+    private void openLife(String key){startActivity(LifeWidgets.config(this,key,-1));}
+    private void choices(String title,String[] labels,Runnable[] actions){new AlertDialog.Builder(this).setTitle(title).setItems(labels,(d,i)->actions[i].run()).setNegativeButton("Close",null).show();}
+    private void alarmMenu(){choices("Smart Alarm & Timer",new String[]{"Smart Alarm settings","Add Smart Alarm widget","Open phone Clock","Quick Timer","Live Stopwatch"},new Runnable[]{()->openLife("alarm"),()->GalleryActivity.requestPin(this,LifeWidgets.AlarmCard.class),()->AlarmEngine.openClock(this),()->openLife("timer"),()->openLife("stopwatch")});}
+    private void calendarMenu(){choices("Calendar & holidays",new String[]{"Add Clock & Week widget","Add Calendar widget","Add Bangladesh Holiday widget","Birthday & Anniversary","Day Progress"},new Runnable[]{()->GalleryActivity.requestPin(this,ClockWidget.class),()->GalleryActivity.requestPin(this,Extra.CalendarCard.class),()->GalleryActivity.requestPin(this,HolidayWidget.class),()->openLife("birthdays"),()->openLife("progress")});}
+    private void productivityMenu(){choices("Productivity",new String[]{"To-do & Sticky notes","Daily Agenda","Smart Reminders","Office Duty / Shift","Focus Timer","Habit Tracker","Bill Tracker"},new Runnable[]{this::showNotes,()->openLife("agenda"),()->openLife("reminders"),()->openLife("shift"),()->openLife("focus"),()->openLife("habit"),()->openLife("bills")});}
+    private void islamicMenu(){choices("Islamic widgets",new String[]{"Namaz settings","Ramadan Sehri & Iftar","Qibla Direction","Daily Quran & Hadith","Sunrise & Sunset"},new Runnable[]{()->startActivity(new Intent(this,PrayerSettingsActivity.class)),()->openLife("ramadan"),()->openLife("qibla"),()->openLife("faith"),()->openLife("sun")});}
+    private void utilityMenu(){choices("Smart utilities",new String[]{"Quick Timer","Live Stopwatch","Day Progress","Saved Alarm","Quick Contacts","Data Usage","Daily Steps","QR Code","Currency Converter","Smart Widget Composer","All widget settings"},new Runnable[]{()->openLife("timer"),()->openLife("stopwatch"),()->openLife("progress"),()->openLife("alarm"),()->openLife("contacts"),()->openLife("usage"),()->openLife("steps"),()->openLife("qr"),()->openLife("currency"),()->openLife("composer"),()->openLife("directory")});}
+    private void settingsMenu(){choices("Settings",new String[]{"Screen Lock settings","Widget content & preferences","Liquid Glass Studio","Notes, tasks & weather city","Backup / Restore","Check Android widget availability"},new Runnable[]{()->openLife("lock"),this::showContent,()->startActivity(new Intent(this,StudioActivity.class)),this::showNotes,this::backupMenu,()->GalleryActivity.showReport(this)});}
+    @Override public void onBackPressed(){if(!dashboard)showDashboard();else super.onBackPressed();}
 
     private void pin(Class<?> type){
         AppWidgetManager m=getSystemService(AppWidgetManager.class);
@@ -150,7 +248,7 @@ public class MainActivity extends Activity {
             if(i==0)in.putExtra(Intent.EXTRA_TITLE,"DailyWidgets-backup.json");startActivityForResult(in,i==0?102:103);
         }).setNegativeButton("Cancel",null).show();
     }
-    private boolean allowedBackup(String key){if(key.startsWith("life."))return java.util.Arrays.asList("life.shiftName","life.shiftStart","life.shiftEnd","life.reminders","life.birthdays","life.bills","life.focusWorkMin","life.focusBreakMin","life.habitName0","life.habitName1","life.habitName2","life.stepsGoal","life.rateBase","life.rateAmount").contains(key)||key.matches("life\\.habit\\.[0-2]\\.\\d{4}-\\d{2}-\\d{2}");return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
+    private boolean allowedBackup(String key){if(key.matches("life\\.smartAlarm\\.[0-2]\\.(time|repeat|label)"))return true;if(key.startsWith("life."))return java.util.Arrays.asList("life.shiftName","life.shiftStart","life.shiftEnd","life.reminders","life.birthdays","life.bills","life.focusWorkMin","life.focusBreakMin","life.habitName0","life.habitName1","life.habitName2","life.stepsGoal","life.rateBase","life.rateAmount").contains(key)||key.matches("life\\.habit\\.[0-2]\\.\\d{4}-\\d{2}-\\d{2}");return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         try{
@@ -174,7 +272,7 @@ public class MainActivity extends Activity {
                     for(java.util.Iterator<String> keys=obj.keys();keys.hasNext();){String key=keys.next();if(!allowedBackup(key))continue;Object val=obj.opt(key);
                         boolean integer=java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasbih","water").contains(key);
                         if(integer&&val instanceof Number)e.putInt(key,((Number)val).intValue());else if(!integer&&val instanceof String)e.putString(key,(String)val);}
-                    e.remove("temp").remove("condition").remove("range").remove("forecast").apply();note.setText(Base.prefs(this).getString("note",""));showTasks();Base.refreshAll(this);LifeData.schedule(this);toast("Restored");
+                    e.remove("temp").remove("condition").remove("range").remove("forecast").apply();if(note!=null)note.setText(Base.prefs(this).getString("note",""));showTasks();AlarmEngine.reschedule(this,Intent.ACTION_MY_PACKAGE_REPLACED);Base.refreshAll(this);LifeData.schedule(this);toast("Restored");
                 }).show();
             }
         }catch(Exception e){toast("Unable to read or save file");}
@@ -221,6 +319,7 @@ public class MainActivity extends Activity {
     }
 
     private void showTasks() {
+        if(taskList==null)return;
         taskList.removeAllViews();
         JSONArray list = Tasks.all(this);
         for (int i = 0; i < list.length(); i++) {

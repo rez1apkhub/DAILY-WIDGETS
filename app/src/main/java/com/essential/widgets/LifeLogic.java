@@ -51,5 +51,20 @@ final class LifeLogic {
         while(value>=1024&&i<units.length-1){value/=1024;i++;}
         return String.format(Locale.ROOT,i==0?"%.0f %s":"%.1f %s",value,units[i]);
     }
+    /** Next local occurrence; once/daily/Sunday–Thursday. DST follows the zone rules. */
+    static ZonedDateTime nextUserAlarm(ZonedDateTime now,int minute,int mode){
+        if(minute<0||minute>=1440||mode<0||mode>2)throw new IllegalArgumentException();
+        for(int day=0;day<8;day++){
+            LocalDate d=now.toLocalDate().plusDays(day);
+            if(mode==2&&(d.getDayOfWeek()==DayOfWeek.FRIDAY||d.getDayOfWeek()==DayOfWeek.SATURDAY))continue;
+            ZonedDateTime candidate=d.atTime(minute/60,minute%60).atZone(now.getZone());
+            if(candidate.isAfter(now))return candidate;
+        }
+        throw new IllegalStateException("No next alarm");
+    }
+    static int dayProgress(ZonedDateTime now){
+        ZonedDateTime start=now.toLocalDate().atStartOfDay(now.getZone()),end=now.toLocalDate().plusDays(1).atStartOfDay(now.getZone());
+        return Math.max(0,Math.min(100,(int)(100*Duration.between(start,now).toMillis()/Math.max(1,Duration.between(start,end).toMillis()))));
+    }
     private LifeLogic(){}
 }

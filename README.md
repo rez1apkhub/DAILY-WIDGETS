@@ -85,3 +85,9 @@ The holiday data uses the same dates as v1.7, with event descriptions and moon-d
 
 ### V2.2 cumulative upgrade
 42 native widget providers (19 new). Find them in the Widget Gallery and Android's widget picker. Tap each new widget or open **New widget settings** for its preferences. Smart Widget Composer: add to home, tap, choose its four modules, save. One Touch Lock requires the optional force-lock device admin setup. Calendar/usage/step/reminder permissions are opt-in. Existing icon, name, key and default glass style retained. See DEVELOPMENT.md for the test checklist and limitations. Build all changes once via the existing GitHub Actions Build APK workflow.
+
+### V2.2.1 — widget discovery repair
+New widgets now have separate, named launcher previews and appear first in the app Gallery. The home screen provides direct Add One Touch Screen Lock, its settings, and an Android registration report. The APK verification gate checks the packaged version and all 42 provider registrations/classes. Use the V2.2.1 build artifact; update over V2.2 without uninstalling. Direct pinning remains launcher-dependent. See DEVELOPMENT.md.
+
+### V2.3
+Responsive IPV-inspired glass dashboard; normal (optional lock-only Accessibility) and secure Device Admin locking; green glow; Smart Alarm with three app-owned on/off alarm slots and phone Clock shortcut; Live Stopwatch, Quick Timer and Day Progress. Includes the V2.2.1 widget discovery improvements, 45 providers in total. Review DEVELOPMENT.md for permissions, testing boundaries and deployment.

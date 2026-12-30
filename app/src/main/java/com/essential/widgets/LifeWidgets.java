@@ -23,9 +23,9 @@ import com.google.zxing.common.BitMatrix;
 
 /** Native glass widgets. All private data stays in Android app storage. */
 public final class LifeWidgets {
-    static final Class<? extends Base>[] TYPES=new Class[]{LockCard.class,ShiftCard.class,AgendaCard.class,ReminderCard.class,RamadanCard.class,SunCard.class,QiblaCard.class,FaithCard.class,FocusCard.class,ContactsCard.class,HabitCard.class,AlarmCard.class,UsageCard.class,StepsCard.class,QrCard.class,CurrencyCard.class,BirthdayCard.class,BillCard.class,ComposerCard.class};
-    static final String[] KEYS={"lock","shift","agenda","reminders","ramadan","sun","qibla","faith","focus","contacts","habit","alarm","usage","steps","qr","currency","birthdays","bills","composer"};
-    static final String[] LABELS={"One Touch Lock","Office Duty / Shift","Daily Agenda","Smart Reminders","Ramadan Sehri & Iftar","Sunrise & Sunset","Qibla Direction","Daily Quran & Hadith","Focus Timer","Quick Contacts","Habit Tracker","Next Alarm","Data Usage","Daily Steps","QR Card","Currency Converter","Birthday & Anniversary","Bill Tracker","Smart Widget Composer"};
+    static final Class<? extends Base>[] TYPES=new Class[]{LockCard.class,ShiftCard.class,AgendaCard.class,ReminderCard.class,RamadanCard.class,SunCard.class,QiblaCard.class,FaithCard.class,FocusCard.class,ContactsCard.class,HabitCard.class,AlarmCard.class,UsageCard.class,StepsCard.class,QrCard.class,CurrencyCard.class,BirthdayCard.class,BillCard.class,ComposerCard.class,StopwatchCard.class,TimerCard.class,ProgressCard.class};
+    static final String[] KEYS={"lock","shift","agenda","reminders","ramadan","sun","qibla","faith","focus","contacts","habit","alarm","usage","steps","qr","currency","birthdays","bills","composer","stopwatch","timer","progress"};
+    static final String[] LABELS={"One Touch Screen Lock","Office Duty / Shift","Daily Agenda","Smart Reminders","Ramadan Sehri & Iftar","Sunrise & Sunset","Qibla Direction","Daily Quran & Hadith","Focus Timer","Quick Contacts","Habit Tracker","Smart Alarm","Data Usage","Daily Steps","QR Card","Currency Converter","Birthday & Anniversary","Bill Tracker","Smart Widget Composer","Live Stopwatch","Quick Timer","Day Progress"};
     static final String ACTION="com.essential.widgets.LIFE_ACTION";
     static final int FLAGS=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
     static final int GREEN=0xff2bff7e;
@@ -37,10 +37,10 @@ public final class LifeWidgets {
     static boolean installed(Context c,Class<?> t){return LifeData.installed(c,t);}
     static void work(Context c,boolean cached){if(!StepService.running&&LifeData.bool(c,"stepTracking"))LifeData.put(c,"stepTracking",false);LifeData.processDue(c);if(cached){if(installed(c,AgendaCard.class))LifeData.agenda(c);if(installed(c,UsageCard.class))LifeData.usage(c);}update(c);}
     public static class Refresh extends BroadcastReceiver{
-        @Override public void onReceive(Context c,Intent i){PendingResult p=goAsync();new Thread(()->{try{work(c,true);}finally{p.finish();}}).start();}
+        @Override public void onReceive(Context c,Intent i){PendingResult p=goAsync();new Thread(()->{try{if(AlarmEngine.isReschedule(i.getAction()))AlarmEngine.reschedule(c,i.getAction());work(c,true);}finally{p.finish();}}).start();}
     }
     static class State{
-        String main="",sub="",body="",foot="";long end;int progress=-1;Bitmap image;float size=23;
+        String main="",sub="",body="",foot="";long end,elapsed;boolean countUp;int progress=-1;Bitmap image;float size=23;
         String[] buttons=new String[3];PendingIntent[] intents=new PendingIntent[3];
         State(String m,String s){main=m;sub=s;}
         State body(String s){body=s;return this;} State foot(String s){foot=s;return this;}
@@ -59,9 +59,9 @@ public final class LifeWidgets {
             v.setTextColor(R.id.life_main,color);v.setTextColor(R.id.life_timer,color);
             for(int id:new int[]{R.id.life_main,R.id.life_timer})v.setTextViewTextSize(id,2,s.size*scale);
             for(int id:new int[]{R.id.life_title,R.id.life_sub,R.id.life_body,R.id.life_foot})v.setTextViewTextSize(id,2,(id==R.id.life_foot?9:id==R.id.life_body?11:12)*scale);
-            set(v,R.id.life_main,s.end>System.currentTimeMillis()?"":s.main);set(v,R.id.life_sub,s.sub);set(v,R.id.life_body,s.body);set(v,R.id.life_foot,s.foot);
-            boolean running=s.end>System.currentTimeMillis();v.setViewVisibility(R.id.life_timer,running?View.VISIBLE:View.GONE);
-            if(running){v.setChronometerCountDown(R.id.life_timer,true);v.setChronometer(R.id.life_timer,SystemClock.elapsedRealtime()+s.end-System.currentTimeMillis(),null,true);}
+            set(v,R.id.life_main,(s.countUp||s.end>System.currentTimeMillis())?"":s.main);set(v,R.id.life_sub,s.sub);set(v,R.id.life_body,s.body);set(v,R.id.life_foot,s.foot);
+            boolean running=s.countUp||s.end>System.currentTimeMillis();v.setViewVisibility(R.id.life_timer,running?View.VISIBLE:View.GONE);
+            if(running){v.setChronometerCountDown(R.id.life_timer,!s.countUp);v.setChronometer(R.id.life_timer,s.countUp?SystemClock.elapsedRealtime()-s.elapsed:SystemClock.elapsedRealtime()+s.end-System.currentTimeMillis(),null,true);}
             v.setViewVisibility(R.id.life_image,s.image==null?View.GONE:View.VISIBLE);if(s.image!=null)v.setImageViewBitmap(R.id.life_image,s.image);
             v.setViewVisibility(R.id.life_progress,s.progress<0?View.GONE:View.VISIBLE);if(s.progress>=0)v.setProgressBar(R.id.life_progress,100,Math.min(100,s.progress),false);
             boolean any=false;int[] ids={R.id.life_button0,R.id.life_button1,R.id.life_button2};
@@ -87,11 +87,31 @@ public final class LifeWidgets {
     public static class LockCard extends Base{
         @Override RemoteViews build(Context c,int w,int h){
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_lock);
-            Bitmap b=Bitmap.createBitmap(144,144,Bitmap.Config.ARGB_8888);Canvas cv=new Canvas(b);Paint p=new Paint(3);p.setColor(setting(c,widgetId,"textColor",GREEN));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(9);p.setStrokeCap(Paint.Cap.ROUND);p.setShadowLayer(7,0,0,p.getColor());
-            cv.drawArc(45,18,99,87,180,180,false,p);cv.drawLine(45,51,45,63,p);cv.drawLine(99,51,99,63,p);cv.drawRoundRect(31,60,113,125,15,15,p);p.setStyle(Paint.Style.FILL);cv.drawCircle(72,87,6,p);cv.drawRoundRect(69,88,75,106,3,3,p);
-            v.setImageViewBitmap(R.id.lock_icon,b);v.setContentDescription(R.id.lock_icon,adminEnabled(c)?"Lock screen":"Set up screen lock");v.setOnClickPendingIntent(R.id.root,adminEnabled(c)?tap(c,ACTION,0):settings(c,"lock",widgetId));return v;
+            // Fixed neon green; never inherit a white or differently coloured theme.
+            Bitmap b=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);Canvas cv=new Canvas(b);
+            Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(11);p.setStrokeCap(Paint.Cap.ROUND);
+            for(int pass=0;pass<3;pass++){
+                p.setColor(pass==0?0x662bff7e:pass==1?0xbb2bff7e:0xff2bff7e);
+                p.setStrokeWidth(pass==0?18:pass==1?13:9);
+                p.setShadowLayer(pass==0?15:pass==1?7:3,0,0,0xff2bff7e);
+                cv.drawArc(50,20,110,92,180,180,false,p);cv.drawLine(50,56,50,69,p);cv.drawLine(110,56,110,69,p);
+                cv.drawRoundRect(30,67,130,139,16,16,p);
+            }
+            p.setStyle(Paint.Style.FILL);p.setColor(0xffa0ffbd);p.setShadowLayer(9,0,0,0xff2bff7e);cv.drawCircle(80,99,7,p);cv.drawRoundRect(76,100,84,119,4,4,p);
+            v.setImageViewBitmap(R.id.lock_icon,b);
+            v.setContentDescription(R.id.lock_icon,LockAccess.ready(c)?"Lock screen":"Set up screen lock");
+            // A user-initiated Activity pending intent can display setup if permission is missing.
+            PendingIntent click=PendingIntent.getActivity(c,381,new Intent(c,ShortcutActivity.class).setAction("com.essential.widgets.LOCK_NOW").putExtra("code",12),FLAGS);
+            v.setOnClickPendingIntent(R.id.lock_icon,click);v.setOnClickPendingIntent(R.id.root,click);return v;
         }
-        @Override public void onReceive(Context c,Intent i){if(ACTION.equals(i.getAction())){try{if(adminEnabled(c))((DevicePolicyManager)c.getSystemService(Context.DEVICE_POLICY_SERVICE)).lockNow();}catch(SecurityException ignored){}Base.refresh(c,LockCard.class);return;}super.onReceive(c,i);}
+        @Override public void onReceive(Context c,Intent i){
+            // Old pre-update home-screen PendingIntents must never silently use secure Device Admin.
+            if(ACTION.equals(i.getAction())){
+                if(!LockAccess.lock(c))android.widget.Toast.makeText(c,"Tap the refreshed lock widget to set up Screen Lock.",android.widget.Toast.LENGTH_LONG).show();
+                Base.refresh(c,LockCard.class);return;
+            }
+            super.onReceive(c,i);
+        }
     }
     public static class ShiftCard extends Card{
         String key(){return "shift";}
@@ -160,9 +180,65 @@ public final class LifeWidgets {
         void action(Context c,int i){if(i>=0&&i<3){String k=LifeData.habitKey(i,LocalDate.now());LifeData.put(c,k,!LifeData.bool(c,k));}}
     }
     static AlarmManager.AlarmClockInfo alarm(Context c){return ((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).getNextAlarmClock();}
-    public static class AlarmCard extends Card{
-        String key(){return "alarm";}
-        State content(Context c){AlarmManager.AlarmClockInfo a=alarm(c);if(a==null)return new State("No alarm","Tap to open alarms");return new State("",LifeData.dateTime(a.getTriggerTime())).timer(a.getTriggerTime()).foot("Next system alarm");}
+    public static class AlarmCard extends Base{
+        @Override RemoteViews build(Context c,int w,int h){
+            RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_alarm);
+            v.setOnClickPendingIntent(R.id.alarm_clock,AlarmEngine.clock(c));
+            v.setOnClickPendingIntent(R.id.alarm_header,AlarmEngine.clock(c));
+            v.setOnClickPendingIntent(R.id.alarm_settings,settings(c,"alarm",widgetId));
+            v.setOnClickPendingIntent(R.id.root,settings(c,"alarm",widgetId));
+            AlarmManager.AlarmClockInfo next=alarm(c);
+            String warn=AlarmEngine.blocked(c);
+            v.setTextViewText(R.id.alarm_status,!warn.isEmpty()?warn+" • tap settings":next==null?"No upcoming system alarm":"Next system alarm • "+LifeData.dateTime(next.getTriggerTime()));
+            v.setTextColor(R.id.alarm_status,warn.isEmpty()?0xffd1f7ff:0xffffbd69);
+            int[] rows={R.id.alarm_row0,R.id.alarm_row1,R.id.alarm_row2},times={R.id.alarm_time0,R.id.alarm_time1,R.id.alarm_time2},labels={R.id.alarm_label0,R.id.alarm_label1,R.id.alarm_label2},toggles={R.id.alarm_toggle0,R.id.alarm_toggle1,R.id.alarm_toggle2};
+            int visible=h>=148?3:h>=105?2:1;
+            for(int i=0;i<3;i++){
+                v.setViewVisibility(rows[i],i<visible?View.VISIBLE:View.GONE);
+                boolean enabled=AlarmEngine.enabled(c,i),scheduled=enabled&&warn.isEmpty()&&LifeData.lng(c,AlarmEngine.k(i,"due"),0)>System.currentTimeMillis();
+                v.setTextViewText(times[i],AlarmEngine.textTime(c,i));
+                v.setTextViewText(labels[i],AlarmEngine.label(c,i)+" • "+AlarmEngine.repeatText(AlarmEngine.repeat(c,i)));
+                v.setTextViewText(toggles[i],scheduled?"ON":enabled?"WAIT":"OFF");v.setTextColor(toggles[i],scheduled?GREEN:enabled?0xffffbd69:0xffaac2ca);
+                v.setInt(toggles[i],"setBackgroundResource",scheduled?R.drawable.clock_today_glow:R.drawable.clock_week_cell);
+                v.setOnClickPendingIntent(toggles[i],tap(c,ACTION,i));
+                v.setOnClickPendingIntent(times[i],settings(c,"alarm",widgetId));v.setOnClickPendingIntent(labels[i],settings(c,"alarm",widgetId));
+            }
+            return v;
+        }
+        @Override public void onReceive(Context c,Intent i){
+            if(ACTION.equals(i.getAction())){
+                int slot=i.getIntExtra("index",-1);
+                if(slot>=0&&slot<AlarmEngine.COUNT&&!AlarmEngine.toggle(c,slot))android.widget.Toast.makeText(c,AlarmEngine.blocked(c).isEmpty()?"Alarm could not be scheduled":"Tap alarm settings: "+AlarmEngine.blocked(c),android.widget.Toast.LENGTH_LONG).show();
+                AlarmEngine.refresh(c);return;
+            }
+            super.onReceive(c,i);
+        }
+    }
+    static long stopwatchElapsed(Context c){
+        long a=Math.max(0,LifeData.lng(c,"stopwatch.elapsed",0)),start=LifeData.lng(c,"stopwatch.start",0);
+        if(start>0&&LifeData.integer(c,"stopwatch.boot",-1,-1,Integer.MAX_VALUE)==AlarmEngine.boot(c)&&SystemClock.elapsedRealtime()>=start)return a+SystemClock.elapsedRealtime()-start;
+        return a;
+    }
+    static boolean stopwatchRunning(Context c){long start=LifeData.lng(c,"stopwatch.start",0);return start>0&&SystemClock.elapsedRealtime()>=start&&LifeData.integer(c,"stopwatch.boot",-1,-1,Integer.MAX_VALUE)==AlarmEngine.boot(c);}
+    static synchronized void stopwatchAction(Context c,int i){
+        if(i==0&&!stopwatchRunning(c)){LifeData.put(c,"stopwatch.boot",AlarmEngine.boot(c));LifeData.put(c,"stopwatch.start",Math.max(1,SystemClock.elapsedRealtime()));}
+        else if(i==1){LifeData.put(c,"stopwatch.elapsed",stopwatchElapsed(c));LifeData.put(c,"stopwatch.start",0);}
+        else if(i==2){LifeData.put(c,"stopwatch.elapsed",0);LifeData.put(c,"stopwatch.start",0);}
+        Base.refresh(c,StopwatchCard.class);
+    }
+    public static class StopwatchCard extends Card{
+        String key(){return "stopwatch";}
+        State content(Context c){State s=new State(LifeLogic.duration(stopwatchElapsed(c)),stopwatchRunning(c)?"Running":"Ready / paused");s.countUp=stopwatchRunning(c);s.elapsed=stopwatchElapsed(c);return s.btn(0,"Start").btn(1,"Pause").btn(2,"Reset").foot("Monotonic elapsed time");}
+        void action(Context c,int i){stopwatchAction(c,i);}
+    }
+    public static class TimerCard extends Card{
+        String key(){return "timer";}
+        State content(Context c){long remain=AlarmEngine.timerRemaining(c);String warn=AlarmEngine.blocked(c);State s=new State(remain>0?"": "Quick timer",remain>0?"Counting down":"Choose a preset");if(remain>0&&!warn.isEmpty())return new State("Permission needed",warn).btn(0,"Cancel");if(remain>0)return s.timer(System.currentTimeMillis()+remain).btn(0,"Cancel").foot("Audible alert when finished");return s.btn(0,"1 min").btn(1,"5 min").btn(2,"15 min").foot(warn.isEmpty()?"Tap a preset to start":warn+" • tap settings");}
+        void action(Context c,int i){if(AlarmEngine.timerRemaining(c)>0){if(i==0)AlarmEngine.stopTimer(c);}else if(i>=0&&i<3&&!AlarmEngine.startTimer(c,new int[]{1,5,15}[i]))android.widget.Toast.makeText(c,AlarmEngine.blocked(c).isEmpty()?"Timer could not be scheduled":AlarmEngine.blocked(c),android.widget.Toast.LENGTH_LONG).show();}
+    }
+    public static class ProgressCard extends Card{
+        String key(){return "progress";}
+        State content(Context c){ZonedDateTime now=ZonedDateTime.now();LocalDate d=now.toLocalDate();int day=LifeLogic.dayProgress(now);double frac=day/100.0;int month=(int)Math.floor((d.getDayOfMonth()-1+frac)*100/d.lengthOfMonth()),year=(int)Math.floor((d.getDayOfYear()-1+frac)*100/d.lengthOfYear());State s=new State(day+"%","Today elapsed");s.progress=day;return s.body("Month  "+month+"%   •   Year  "+year+"%").btn(0,"Refresh").foot("As of "+now.format(LifeData.HM));}
     }
     public static class UsageCard extends Card{
         String key(){return "usage";}
@@ -205,7 +281,7 @@ public final class LifeWidgets {
         String key(){return "bills";}
         State content(Context c){List<JSONObject> all=LifeData.records(c,"bills");List<JSONObject> list=new ArrayList<>();for(JSONObject j:all)if(!j.optBoolean("paid"))list.add(j);list.sort(Comparator.comparing(j->j.optString("day")));if(list.isEmpty())return new State("No unpaid bills","Tap to add a bill");JSONObject j=list.get(0);long days=LifeLogic.remainingDays(LocalDate.now(),LocalDate.parse(j.optString("day")));StringBuilder b=new StringBuilder();for(int i=0;i<Math.min(4,list.size());i++){JSONObject bill=list.get(i);b.append(bill.optString("day")).append("  ").append(bill.optString("title")).append(" ৳").append(bill.optString("amount")).append("\n");}return new State(days<0?(-days)+"d overdue":days==0?"Due today":days+" days",list.size()+" unpaid • "+j.optString("title")).body(b.toString().trim());}
     }
-    static final String[] MODULES={"Clock","Weather","Namaz","Holiday","Shift","Focus","Tasks","Steps","Battery","Calendar","Habit","Alarm"};
+    static final String[] MODULES={"Clock","Weather","Namaz","Holiday","Shift","Focus","Tasks","Steps","Battery","Calendar","Habit","Alarm","Day progress"};
     static String slot(Context c,int id,int i){return Base.prefs(c).getString("widget."+id+".composer.slot."+i,MODULES[i]);}
     static String[] module(Context c,String name){
         LocalDate d=LocalDate.now();switch(name){
@@ -219,6 +295,7 @@ public final class LifeWidgets {
             case "Battery":return new String[]{Extra.battery(c),"Remaining"};
             case "Calendar":return new String[]{d.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")),d.getDayOfWeek().toString()};
             case "Habit":return new String[]{LifeData.habitCount(c,d)+" / 3","Today"};
+            case "Day progress":return new String[]{LifeLogic.dayProgress(ZonedDateTime.now())+"%","Today elapsed"};
             case "Alarm":AlarmManager.AlarmClockInfo alarm=alarm(c);return new String[]{alarm==null?"—":LifeData.dateTime(alarm.getTriggerTime()),"Next alarm"};
             default:return new String[]{"",d.toString()};
         }
