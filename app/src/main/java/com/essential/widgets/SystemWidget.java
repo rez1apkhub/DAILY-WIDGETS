@@ -30,7 +30,8 @@ public class SystemWidget extends Base {
         long free = new StatFs(Environment.getDataDirectory().getPath()).getAvailableBytes();
         v.setTextViewText(R.id.storage, String.format(Locale.getDefault(), "%.1f GB\nFree", free / 1e9));
         boolean on = prefs(c).getBoolean("torch", false);
-        v.setTextViewText(R.id.torch, on ? "🔦\nTorch on" : "🔦\nTorch off");
+        if(width<190){for(int id:new int[]{R.id.battery,R.id.storage,R.id.torch})v.setTextViewTextSize(id,2,width<145?8:10);}
+        v.setTextViewText(R.id.torch, width<155?(on?"🔦\nON":"🔦\nOFF"):(on?"🔦\nTorch on":"🔦\nTorch off"));
         v.setTextColor(R.id.torch, on ? 0xFFFFFFFF : accent(c));
         v.setOnClickPendingIntent(R.id.battery, tap(c, REFRESH, 1));
         v.setOnClickPendingIntent(R.id.storage, tap(c, REFRESH, 1));

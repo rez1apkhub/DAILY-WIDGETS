@@ -11,16 +11,16 @@ import android.widget.Toast;
 import java.time.*;
 import java.util.Locale;
 
-/** Three user-owned alarm slots and one preset timer. Never reads another Clock app's data. */
+/** Five user-owned alarm slots and one preset timer. Never reads another Clock app's data. */
 public final class AlarmEngine {
-    static final int COUNT=3, TIMER=3;
+    static final int COUNT=LifeLogic.ALARM_COUNT, TIMER=LifeLogic.TIMER_ID;
     static final String FIRE="com.essential.widgets.SMART_ALARM_FIRE",STOP="com.essential.widgets.SMART_ALARM_STOP";
     static final String CHANNEL="daily_widgets_ringing",FALLBACK="daily_widgets_alarm_alert";
     static final int NOTIFICATION=7340;
     static String k(int i,String part){return "smartAlarm."+i+"."+part;}
-    static int time(Context c,int i){return LifeData.integer(c,k(i,"time"),new int[]{420,720,1080}[i],0,1439);}
+    static int time(Context c,int i){return LifeData.integer(c,k(i,"time"),new int[]{420,720,1080,360,1320}[i],0,1439);}
     static int repeat(Context c,int i){return LifeData.integer(c,k(i,"repeat"),1,0,2);}
-    static String label(Context c,int i){return LifeData.get(c,k(i,"label"),new String[]{"Wake up","Midday","Evening"}[i]);}
+    static String label(Context c,int i){return LifeData.get(c,k(i,"label"),new String[]{"Wake up","Midday","Evening","Alarm 4","Alarm 5"}[i]);}
     static boolean enabled(Context c,int i){return LifeData.bool(c,k(i,"enabled"));}
     static String textTime(Context c,int i){int m=time(c,i);return String.format(Locale.US,"%02d:%02d",m/60,m%60);}
     static String repeatText(int mode){return mode==0?"Once":mode==2?"Sun–Thu":"Daily";}
@@ -44,17 +44,17 @@ public final class AlarmEngine {
     }
     static void cancel(Context c,int id){AlarmManager a=manager(c);if(a!=null)a.cancel(fire(c,id,0));}
     static synchronized boolean schedule(Context c,int i){
-        cancel(c,i);LifeData.put(c,k(i,"due"),0);
+        cancel(c,LifeLogic.alarmWireId(i));LifeData.put(c,k(i,"due"),0);
         if(!enabled(c,i)||!ready(c))return false;
         long due=LifeLogic.nextUserAlarm(ZonedDateTime.now().plusSeconds(1),time(c,i),repeat(c,i)).toInstant().toEpochMilli();
         try{
             LifeData.put(c,k(i,"due"),due);
-            manager(c).setAlarmClock(new AlarmManager.AlarmClockInfo(due,LifeWidgets.settings(c,"alarm",-1)),fire(c,i,due));return true;
+            manager(c).setAlarmClock(new AlarmManager.AlarmClockInfo(due,LifeWidgets.settings(c,"alarm",-1)),fire(c,LifeLogic.alarmWireId(i),due));return true;
         }catch(RuntimeException e){LifeData.put(c,k(i,"due"),0);return false;}
     }
     static synchronized boolean toggle(Context c,int i){
         if(i<0||i>=COUNT)return false;
-        if(enabled(c,i)){LifeData.put(c,k(i,"enabled"),false);cancel(c,i);LifeData.put(c,k(i,"due"),0);return true;}
+        if(enabled(c,i)){LifeData.put(c,k(i,"enabled"),false);cancel(c,LifeLogic.alarmWireId(i));LifeData.put(c,k(i,"due"),0);return true;}
         if(!ready(c))return false;
         LifeData.put(c,k(i,"enabled"),true);
         if(schedule(c,i))return true;
@@ -131,8 +131,8 @@ public final class AlarmEngine {
                 c.stopService(new Intent(c,RingService.class));((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTIFICATION);return;
             }
             if(!FIRE.equals(intent.getAction()))return;
-            int i=intent.getIntExtra("id",-1);long due=intent.getLongExtra("due",0);
-            if(i==TIMER){
+            int wire=intent.getIntExtra("id",-1),i=LifeLogic.alarmSlot(wire);long due=intent.getLongExtra("due",0);
+            if(wire==TIMER){
                 if(due<=0||due!=timerEnd(c)||SystemClock.elapsedRealtime()+1000<due)return;
                 LifeData.put(c,"quickTimer.end",0);ring(c,"Timer finished");
             }else if(i>=0&&i<COUNT&&enabled(c,i)&&due>0&&due==LifeData.lng(c,k(i,"due"),0)&&System.currentTimeMillis()+1000>=due){

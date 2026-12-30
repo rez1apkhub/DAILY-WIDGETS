@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/glass" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="5dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Composer" android:textColor="#C8F4FF" android:textStyle="bold" android:gravity="center" android:textSize="10sp" android:maxLines="1"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/clock_week_cell" android:layout_marginTop="2dp" android:paddingStart="2dp" android:paddingEnd="2dp">
+<TextView android:id="@+id/slotTitle0" android:layout_width="0dp" android:layout_weight="43" android:layout_height="match_parent" android:textColor="#C8F4FF" android:textSize="8sp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end"/>
+<FrameLayout android:layout_width="0dp" android:layout_weight="57" android:layout_height="match_parent">
+<TextView android:id="@+id/slotValue0" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+<TextClock android:id="@+id/slotClock0" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:visibility="gone"/>
+</FrameLayout>
+<TextView android:id="@+id/slotSub0" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/clock_week_cell" android:layout_marginTop="2dp" android:paddingStart="2dp" android:paddingEnd="2dp">
+<TextView android:id="@+id/slotTitle1" android:layout_width="0dp" android:layout_weight="43" android:layout_height="match_parent" android:textColor="#C8F4FF" android:textSize="8sp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end"/>
+<FrameLayout android:layout_width="0dp" android:layout_weight="57" android:layout_height="match_parent">
+<TextView android:id="@+id/slotValue1" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+<TextClock android:id="@+id/slotClock1" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:visibility="gone"/>
+</FrameLayout>
+<TextView android:id="@+id/slotSub1" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/clock_week_cell" android:layout_marginTop="2dp" android:paddingStart="2dp" android:paddingEnd="2dp">
+<TextView android:id="@+id/slotTitle2" android:layout_width="0dp" android:layout_weight="43" android:layout_height="match_parent" android:textColor="#C8F4FF" android:textSize="8sp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end"/>
+<FrameLayout android:layout_width="0dp" android:layout_weight="57" android:layout_height="match_parent">
+<TextView android:id="@+id/slotValue2" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+<TextClock android:id="@+id/slotClock2" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:visibility="gone"/>
+</FrameLayout>
+<TextView android:id="@+id/slotSub2" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/clock_week_cell" android:layout_marginTop="2dp" android:paddingStart="2dp" android:paddingEnd="2dp">
+<TextView android:id="@+id/slotTitle3" android:layout_width="0dp" android:layout_weight="43" android:layout_height="match_parent" android:textColor="#C8F4FF" android:textSize="8sp" android:gravity="center_vertical" android:maxLines="2" android:ellipsize="end"/>
+<FrameLayout android:layout_width="0dp" android:layout_weight="57" android:layout_height="match_parent">
+<TextView android:id="@+id/slotValue3" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+<TextClock android:id="@+id/slotClock3" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="end|center_vertical" android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textColor="#2BFF7E" android:textSize="10sp" android:textStyle="bold" android:visibility="gone"/>
+</FrameLayout>
+<TextView android:id="@+id/slotSub3" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+</LinearLayout>
+</LinearLayout></FrameLayout>

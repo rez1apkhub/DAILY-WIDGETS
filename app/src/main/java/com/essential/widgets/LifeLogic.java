@@ -67,4 +67,12 @@ final class LifeLogic {
         return Math.max(0,Math.min(100,(int)(100*Duration.between(start,now).toMillis()/Math.max(1,Duration.between(start,end).toMillis()))));
     }
     private LifeLogic(){}
+
+    // The legacy timer uses wire ID 3. New alarm slots must never collide with it.
+    static final int ALARM_COUNT=5, TIMER_ID=3;
+    static int alarmWireId(int slot){if(slot<0||slot>=ALARM_COUNT)throw new IllegalArgumentException("Alarm slot");return slot<TIMER_ID?slot:slot+1;}
+    static int alarmSlot(int wire){if(wire<0||wire==TIMER_ID||wire>ALARM_COUNT)return -1;return wire<TIMER_ID?wire:wire-1;}
+    static int alarmVisibleRows(int height){return Math.max(1,Math.min(ALARM_COUNT,(height-49)/24));}
+    static int alarmPageStart(int storedSlot,int rows){rows=Math.max(1,Math.min(ALARM_COUNT,rows));return Math.floorDiv(Math.max(0,Math.min(ALARM_COUNT-1,storedSlot)),rows)*rows;}
+    static int alarmNextPage(int slot,int rows){int next=alarmPageStart(slot,rows)+rows;return next>=ALARM_COUNT?0:next;}
 }

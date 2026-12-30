@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/glass" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout android:id="@+id/holiday_panel" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="5dp">
+<TextView android:id="@+id/holiday_top_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#C8F4FF" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:background="@drawable/clock_today_glow">
+<TextView android:id="@+id/holiday_days" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="#2BFF7E" android:textStyle="bold" android:includeFontPadding="false"/>
+<TextView android:id="@+id/holiday_remaining_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp" android:textColor="#D0FFDE" android:gravity="center" android:maxLines="1"/>
+</LinearLayout>
+<TextView android:id="@+id/holiday_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#E1F5FF" android:maxLines="2" android:ellipsize="end"/>
+<TextView android:layout_width="match_parent" android:layout_height="1dp" android:background="#58CAF3FF" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+<TextView android:id="@+id/holiday_month_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#C8F4FF" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_month_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#2BFF7E" android:textStyle="bold" android:maxLines="1"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+<TextView android:id="@+id/holiday_empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textColor="#D7EDF8" android:maxLines="3" android:ellipsize="end" android:visibility="gone"/>
+<LinearLayout android:id="@+id/holiday_row0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+<TextView android:id="@+id/holiday_range0" android:layout_width="0dp" android:layout_weight="35" android:layout_height="match_parent" android:gravity="center_vertical" android:textColor="#FFD0D2" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_event0" android:layout_width="0dp" android:layout_weight="65" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingStart="2dp" android:textColor="#FFFFFF" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/holiday_row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+<TextView android:id="@+id/holiday_range1" android:layout_width="0dp" android:layout_weight="35" android:layout_height="match_parent" android:gravity="center_vertical" android:textColor="#FFD0D2" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_event1" android:layout_width="0dp" android:layout_weight="65" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingStart="2dp" android:textColor="#FFFFFF" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/holiday_row2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+<TextView android:id="@+id/holiday_range2" android:layout_width="0dp" android:layout_weight="35" android:layout_height="match_parent" android:gravity="center_vertical" android:textColor="#FFD0D2" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_event2" android:layout_width="0dp" android:layout_weight="65" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingStart="2dp" android:textColor="#FFFFFF" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/holiday_row3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+<TextView android:id="@+id/holiday_range3" android:layout_width="0dp" android:layout_weight="35" android:layout_height="match_parent" android:gravity="center_vertical" android:textColor="#FFD0D2" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_event3" android:layout_width="0dp" android:layout_weight="65" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingStart="2dp" android:textColor="#FFFFFF" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/holiday_row4" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+<TextView android:id="@+id/holiday_range4" android:layout_width="0dp" android:layout_weight="35" android:layout_height="match_parent" android:gravity="center_vertical" android:textColor="#FFD0D2" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+<TextView android:id="@+id/holiday_event4" android:layout_width="0dp" android:layout_weight="65" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingStart="2dp" android:textColor="#FFFFFF" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>
+</LinearLayout>
+<TextView android:id="@+id/holiday_footnote" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#D1E9F7" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+</LinearLayout></FrameLayout>

@@ -58,18 +58,45 @@ assert len(set(new_previews))==22,'Every new widget must have a distinct launche
 assert (res/'drawable/lock_preview.xml').exists()
 print('Verified 22 distinct new widget registrations and launcher previews.')
 
+# Responsive layouts must keep every ID addressed by their shared RemoteViews renderer.
+def layout_ids(name):
+    r=ET.parse(res/'layout'/f'{name}.xml').getroot()
+    found=[e.get(ns+'id').split('/')[-1] for e in r.iter() if e.get(ns+'id')]
+    assert len(found)==len(set(found)),('Duplicate view ID',name)
+    return set(found)
+for expanded,compact in [('widget_holiday','widget_holiday_compact'),('widget_composer','widget_composer_compact')]:
+    # The wide holiday layout has structural IDs not used in build(); require functional IDs.
+    structural={'holiday_next_section','holiday_month_rows'}
+    assert layout_ids(expanded)-structural<=layout_ids(compact),(expanded,compact)
+assert {f'alarm_{part}{i}' for i in range(5) for part in ('row','time','label','toggle')}|{'alarm_page'}<=layout_ids('widget_alarm')
+assert {'calendar_prev','calendar_next','calendar_month_title'}<=layout_ids('widget_calendar')
+assert {'prayer_next_countdown'}|{f'prayer_remaining_cell{i}' for i in range(5)}<=layout_ids('widget_prayer_times')
+for name in ['calendar_info','clock_info','holiday_info','prayer_info','todo_info','life_alarm_info','composer_info']:
+    info=ET.parse(res/'xml'/f'{name}.xml').getroot()
+    assert int(info.get(ns+'minResizeWidth').removesuffix('dp'))<=116,name
+print('Verified compact layouts, five alarm control rows, month navigation and minimum resize widths.')
+
+
 # Optional post-build verification, executed in CI against the actual delivered APK.
 parser=argparse.ArgumentParser()
 parser.add_argument('--apk',type=Path)
+# Compatibility with the V2.3 workflow, even when GitHub web upload
+# skipped the hidden .github directory. The text dump is never trusted,
+# opened or parsed: the real binary manifest inside --apk is authoritative.
+parser.add_argument('--apk-manifest',type=Path,help='Deprecated; ignored in favor of the binary manifest inside --apk')
 args=parser.parse_args()
+if args.apk_manifest is not None and args.apk is None:
+    parser.error('--apk-manifest requires --apk for binary APK verification')
 if args.apk:
+    if args.apk_manifest is not None:
+        print('Legacy workflow detected: verifying AndroidManifest.xml directly inside the APK.')
     # Read the actual APK binary manifest, not SDK-generated text.
     with zipfile.ZipFile(args.apk) as apk:
         compiled=read_manifest(apk.read('AndroidManifest.xml'))
     package=compiled.get('package')
     assert package=='com.essential.widgets',package
-    assert compiled.get(ns+'versionName')=='2.3.1',compiled.get(ns+'versionName')
-    assert compiled.get(ns+'versionCode')=='17',compiled.get(ns+'versionCode')
+    assert compiled.get(ns+'versionName')=='2.4',compiled.get(ns+'versionName')
+    assert compiled.get(ns+'versionCode')=='18',compiled.get(ns+'versionCode')
     def fqcn(name):
         if name.startswith('.'):return package+name
         if '.' not in name:return package+'.'+name
@@ -115,4 +142,4 @@ if args.apk:
     assert package+'.LockAccess' in classes
     assert package+'.AlarmEngine$Receiver' in classes
     assert package+'.AlarmEngine$RingService' in classes
-    print('APK VERIFIED: version 2.3.1 (17), 45 manifest providers, all 45 compiled DEX classes, lock/alarm receivers and services, and settings.')
+    print('APK VERIFIED: version 2.4 (18), 45 manifest providers, all 45 compiled DEX classes, lock/alarm receivers and services, and settings.')

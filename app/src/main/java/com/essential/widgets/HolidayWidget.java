@@ -31,7 +31,8 @@ public class HolidayWidget extends Base {
     private static String groupName(BangladeshHolidays.Group g){return g.name+(g.tentative?"*":"");}
 
     @Override RemoteViews build(Context c,int width,int height){
-        RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_holiday);
+        boolean compact=width<205||height<150;
+        RemoteViews v=new RemoteViews(c.getPackageName(),compact?R.layout.widget_holiday_compact:R.layout.widget_holiday);
         LocalDate today=LocalDate.now(BangladeshHolidays.ZONE);
         YearMonth month=YearMonth.from(today);
         BangladeshHolidays.Holiday next=BangladeshHolidays.next(today);
@@ -40,10 +41,10 @@ public class HolidayWidget extends Base {
         boolean footnote=next!=null&&next.tentative;
         for(BangladeshHolidays.Group g:groups)footnote|=g.tentative;
         float scale=Math.max(1f,c.getResources().getDisplayMetrics().scaledDensity/c.getResources().getDisplayMetrics().density);
-        float main=Math.max(9f,Math.min(15f,Math.min((width-22f)/21f,(height-32f)*.095f)/scale));
+        float main=Math.max(compact?7.8f:9f,Math.min(15f,Math.min((width-22f)/21f,(height-32f)*.095f)/scale));
         float title=Math.max(8f,Math.min(12f,main*.85f));
         float dateFont=Math.max(8f,Math.min(12f,main*.78f));
-        float number=Math.max(15f,Math.min(36f,Math.min((width-20f)*.115f,(height-40f)*.23f)/scale));
+        float number=Math.max(15f,Math.min(compact?21f:36f,Math.min((width-20f)*.115f,(height-40f)*.23f)/scale));
         float rowFont=Math.max(7f,Math.min(12f,Math.min((width-20f)/24f,(height-48f)*.47f/Math.max(2,groups.size())*.79f)/scale));
         v.setTextViewTextSize(R.id.holiday_top_label,TypedValue.COMPLEX_UNIT_SP,title);
         v.setTextViewTextSize(R.id.holiday_days,TypedValue.COMPLEX_UNIT_SP,number);
@@ -54,7 +55,7 @@ public class HolidayWidget extends Base {
         v.setTextViewTextSize(R.id.holiday_month_count,TypedValue.COMPLEX_UNIT_SP,dateFont);
         v.setTextViewTextSize(R.id.holiday_empty,TypedValue.COMPLEX_UNIT_SP,rowFont);
         v.setTextViewTextSize(R.id.holiday_footnote,TypedValue.COMPLEX_UNIT_SP,Math.max(7f,Math.min(9f,rowFont*.8f)));
-        v.setTextViewText(R.id.holiday_month_title,(width>=300?"এই মাসের ছুটি · ":"")+BangladeshHolidays.monthTitle(month)+(width<300?"-এর ছুটি":""));
+        v.setTextViewText(R.id.holiday_month_title,compact?"এই মাসের ছুটি":(width>=300?"এই মাসের ছুটি · ":"")+BangladeshHolidays.monthTitle(month)+(width<300?"-এর ছুটি":""));
         v.setTextViewText(R.id.holiday_month_count,BangladeshHolidays.covered(today.getYear())?bn(days.size())+" দিন":"—");
         if(next!=null){
             long remaining=BangladeshHolidays.remaining(today,next);
@@ -62,7 +63,7 @@ public class HolidayWidget extends Base {
             v.setTextViewText(R.id.holiday_days,remaining==0?"আজ":bn(remaining));
             v.setTextViewText(R.id.holiday_remaining_label,remaining==0?"সরকারি ছুটি":"দিন বাকি");
             v.setTextViewText(R.id.holiday_name,name(next));
-            v.setTextViewText(R.id.holiday_date,date(next.date,width<285));
+            v.setTextViewText(R.id.holiday_date,compact?date(next.date,true).split(",")[0]+", "+PrayerTable.digits(next.date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))):date(next.date,width<285));
             v.setContentDescription(R.id.holiday_name,name(next)+", "+date(next.date,false)+", "+bn(remaining)+" দিন বাকি");
         }else{
             v.setTextViewText(R.id.holiday_top_label,"পরবর্তী সরকারি ছুটি");
@@ -73,8 +74,9 @@ public class HolidayWidget extends Base {
         }
         v.setViewVisibility(R.id.holiday_empty,groups.isEmpty()?View.VISIBLE:View.GONE);
         v.setTextViewText(R.id.holiday_empty,BangladeshHolidays.covered(today.getYear())?"এ মাসে তালিকাভুক্ত সরকারি ছুটি নেই":"এ বছরের সরকারি ছুটির তালিকা যোগ হয়নি");
+        int limit=compact?Math.max(1,Math.min(ROW.length,(height-94)/18)):ROW.length;
         for(int i=0;i<ROW.length;i++){
-            boolean show=i<groups.size();
+            boolean show=i<groups.size()&&i<limit;
             v.setViewVisibility(ROW[i],show?View.VISIBLE:View.GONE);
             if(!show)continue;
             BangladeshHolidays.Group g=groups.get(i);
@@ -88,8 +90,8 @@ public class HolidayWidget extends Base {
             v.setInt(ROW[i],"setBackgroundResource",active?R.drawable.clock_today_glow:0);
             v.setContentDescription(ROW[i],date(g.start,false)+(g.start.equals(g.end)?"":" থেকে "+date(g.end,false))+" "+groupName(g));
         }
-        String note=groups.size()>ROW.length?"সম্পূর্ণ তালিকা দেখতে চাপুন":"* চাঁদ দেখা সাপেক্ষ";
-        v.setViewVisibility(R.id.holiday_footnote,footnote||groups.size()>ROW.length?View.VISIBLE:View.GONE);
+        String note=groups.size()>limit?(footnote?"* চাঁদ সাপেক্ষ · আরও ›":"আরও ছুটি দেখতে চাপুন ›"):"* চাঁদ দেখা সাপেক্ষ";
+        v.setViewVisibility(R.id.holiday_footnote,footnote||groups.size()>limit?View.VISIBLE:View.GONE);
         v.setTextViewText(R.id.holiday_footnote,note);
         PendingIntent details=PendingIntent.getActivity(c,51,new Intent(c,Details.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.holiday_panel,details);

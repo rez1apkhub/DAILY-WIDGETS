@@ -98,7 +98,7 @@ public class LifeSettings extends Activity implements SensorEventListener {
         status.setText(LockAccess.status(this));
     }
     void alarms(){
-        hint("These three saved alarms belong to DAILY WIDGETS. Android does not expose the saved list from other Clock apps. Open the phone's own Clock separately.");
+        hint("These five saved alarms belong to DAILY WIDGETS. Android does not expose the saved list from other Clock apps. Open the phone's own Clock separately.");
         button("Open default phone Alarm / Clock",()->AlarmEngine.openClock(this));
         button("Add Smart Alarm widget",()->GalleryActivity.requestPin(this,LifeWidgets.AlarmCard.class));
         button("Allow precise alarms",this::exact);button("Allow notifications",this::permissions);button("Notification settings",()->startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));

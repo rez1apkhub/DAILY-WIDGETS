@@ -134,6 +134,36 @@ public class LogicChecks {
         check(LifeLogic.dayProgress(LocalDate.of(2026,12,31).atTime(12,0).atZone(zone))==50,"Noon progress");
         check(LifeLogic.dayProgress(LocalDate.of(2026,12,31).atStartOfDay(zone))==0,"Midnight progress");
         System.out.println("PASS: repeat alarm weekend/year rollover, one-shot rollover, day progress.");
+        YearMonth dec=YearMonth.of(2026,12),jan=YearMonth.of(2027,1);
+        check(CalendarGrid.move(dec,dec,1).equals(jan),"Calendar next across year");
+        check(CalendarGrid.move(dec,jan,-1).equals(dec),"Calendar previous across year");
+        check(CalendarGrid.move(dec,jan,0).equals(dec),"Calendar reset to today");
+        check(CalendarGrid.viewed(dec,"").equals(dec)&&CalendarGrid.viewed(dec,"bad").equals(dec),"Calendar follow and invalid storage");
+        check(CalendarGrid.viewed(dec,"2027-01").equals(jan),"Saved month per instance");
+        check(CalendarGrid.move(dec,YearMonth.of(2100,12),1).equals(YearMonth.of(2100,12)),"Calendar upper guard");
+        check(CalendarGrid.move(dec,YearMonth.of(1900,1),-1).equals(YearMonth.of(1900,1)),"Calendar lower guard");
+        check(CalendarGrid.cells(LocalDate.of(2028,2,1))[30]==29 || Arrays.stream(CalendarGrid.cells(LocalDate.of(2028,2,1))).max().orElse(0)==29,"Leap February");
+        check(!CalendarGrid.todayCell(testDay,testDay.plusMonths(1))&&CalendarGrid.todayCell(testDay,testDay),"Highlight exact date only");
+        Set<Integer> alarmIds=new HashSet<>();
+        for(int i=0;i<LifeLogic.ALARM_COUNT;i++){
+            int wire=LifeLogic.alarmWireId(i);
+            check(wire!=LifeLogic.TIMER_ID && alarmIds.add(wire) && LifeLogic.alarmSlot(wire)==i,"Alarm wire mapping");
+            if(i<3)check(wire==i,"Preserve legacy alarm ID");
+        }
+        check(LifeLogic.alarmSlot(LifeLogic.TIMER_ID)==-1,"Timer ID reserved");
+        for(int rows=1;rows<=5;rows++){
+            Set<Integer> reached=new HashSet<>();int page=0;
+            do {for(int i=page;i<Math.min(5,page+rows);i++)reached.add(i);page=LifeLogic.alarmNextPage(page,rows);}while(page!=0);
+            check(reached.size()==5,"Every alarm reachable via pages at size "+rows);
+        }
+        check(LifeLogic.alarmVisibleRows(108)==2&&LifeLogic.alarmVisibleRows(180)==5,"Responsive row count");
+        for(int minute=0;minute<1440;minute++){
+            ZonedDateTime at=testDay.atStartOfDay(zone).plusMinutes(minute);
+            PrayerTable t=PrayerTable.build(at,today,sunrise,prev,next);
+            check(t.nextStart().isAfter(at.toInstant()),"Next prayer must be in future");
+            check(t.nextStart().equals(t.tomorrowNext?t.rows[4].end:t.rows[t.next].start),"Tomorrow Fajr or actual next prayer");
+        }
+        System.out.println("PASS: calendar month browsing, five-slot wire ID mapping, compact paging, next prayer countdown.");
         System.out.println("Sample calculated Dhaka 2026-12-28: "+Arrays.toString(sample)+" minutes after midnight");
     }
 }

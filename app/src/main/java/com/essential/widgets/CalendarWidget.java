@@ -7,10 +7,12 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.net.Uri;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -18,6 +20,14 @@ import java.util.Locale;
 /** A month grid and three-date section in one responsive glass panel. */
 abstract class CalendarWidget extends Base {
     private static final int HOLIDAY_RED=0xffff6373;
+    private static final String NAV = "com.essential.widgets.CALENDAR_NAVIGATE";
+    private static String monthKey(int id){return "widget."+id+".calendarMonth";}
+    private YearMonth displayed(Context c,LocalDate today,int id){return CalendarGrid.viewed(YearMonth.from(today),prefs(c).getString(monthKey(id),""));}
+    private PendingIntent nav(Context c,int direction){
+        Intent i=new Intent(c,getClass()).setAction(NAV).setData(Uri.parse("dailywidgets://calendar/"+widgetId+"/"+direction))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId).putExtra("direction",direction);
+        return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
     private static final String MIDNIGHT = "com.essential.widgets.CALENDAR_MIDNIGHT";
     private static final int[] DAYS = {
         R.id.calendar_day_0, R.id.calendar_day_1, R.id.calendar_day_2, R.id.calendar_day_3, R.id.calendar_day_4, R.id.calendar_day_5, R.id.calendar_day_6, R.id.calendar_day_7, R.id.calendar_day_8, R.id.calendar_day_9, R.id.calendar_day_10, R.id.calendar_day_11, R.id.calendar_day_12, R.id.calendar_day_13, R.id.calendar_day_14, R.id.calendar_day_15, R.id.calendar_day_16, R.id.calendar_day_17, R.id.calendar_day_18, R.id.calendar_day_19, R.id.calendar_day_20, R.id.calendar_day_21, R.id.calendar_day_22, R.id.calendar_day_23, R.id.calendar_day_24, R.id.calendar_day_25, R.id.calendar_day_26, R.id.calendar_day_27, R.id.calendar_day_28, R.id.calendar_day_29, R.id.calendar_day_30, R.id.calendar_day_31, R.id.calendar_day_32, R.id.calendar_day_33, R.id.calendar_day_34, R.id.calendar_day_35, R.id.calendar_day_36, R.id.calendar_day_37, R.id.calendar_day_38, R.id.calendar_day_39, R.id.calendar_day_40, R.id.calendar_day_41
@@ -35,25 +45,26 @@ abstract class CalendarWidget extends Base {
         int monthWidth = expanded ? Math.round((inner-4)*.60f) : inner;
         int detailWidth = Math.max(68,inner-monthWidth-4);
         LocalDate now = LocalDate.now();
-        int[] dates = CalendarGrid.cells(now);
-        int rows = CalendarGrid.rows(now);
+        LocalDate viewing=displayed(c,now,widgetId).atDay(1);
+        int[] dates = CalendarGrid.cells(viewing);
+        int rows = CalendarGrid.rows(viewing);
         int textColor = widgetColor(c,widgetId);
         // Base font can be customized; adapt to the tightest cell dimension.
         float requested = bounded(c,widgetId,"fontSize",22,12,32);
-        float rowHeight = (height-46f)/rows;
+        float rowHeight = (height-54f)/rows;
         // Account for the launcher font scale and leave clear space between all columns.
         float scale=Math.max(1f,c.getResources().getDisplayMetrics().scaledDensity/c.getResources().getDisplayMetrics().density);
-        float cell=(monthWidth-14f)/7f;
-        float daySize = Math.max(8f,Math.min(Math.min(14f,requested),Math.min((cell-3f)*.59f/scale,(rowHeight-2f)*.62f/scale)));
-        float titleSize = Math.max(10f,Math.min(14f,Math.min(requested,(monthWidth-14f)/10f/scale)));
-        float headerSize = Math.max(7f,Math.min(10f,(cell-2f)*.43f/scale));
+        float cell=(monthWidth-7f)/7f;
+        float daySize = Math.max(6.5f,Math.min(Math.min(14f,requested),Math.min((cell-2f)*.66f/scale,(rowHeight-1f)*.65f/scale)));
+        float titleSize = Math.max(8f,Math.min(14f,Math.min(requested,(monthWidth-44f)/6.4f/scale)));
+        float headerSize = Math.max(6f,Math.min(10f,(cell-1f)*.48f/scale));
         float detailSize = Math.max(8f,Math.min(13f,Math.min((detailWidth-12f)/8.5f/scale,(height-25f)/10.5f/scale)));
         float labelSize = Math.max(8f,Math.min(11f,detailSize*.80f));
         RemoteViews v = new RemoteViews(c.getPackageName(),R.layout.widget_calendar);
         v.setViewVisibility(R.id.calendar_date_card, expanded ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.calendar_section_divider,expanded?View.VISIBLE:View.GONE);
         v.setImageViewBitmap(R.id.bg,background(c,widgetId,width,height));
-        v.setTextViewText(R.id.calendar_month_title,now.format(DateTimeFormatter.ofPattern(monthWidth<165?"MMM yyyy":"MMMM yyyy",Locale.ENGLISH)));
+        v.setTextViewText(R.id.calendar_month_title,viewing.format(DateTimeFormatter.ofPattern(monthWidth<165?"MMM yyyy":"MMMM yyyy",Locale.ENGLISH)));
         v.setTextColor(R.id.calendar_month_title,textColor);
         v.setTextViewTextSize(R.id.calendar_month_title,TypedValue.COMPLEX_UNIT_SP,titleSize);
         for(int i=0;i<7;i++){
@@ -64,8 +75,8 @@ abstract class CalendarWidget extends Base {
         for(int r=0;r<ROWS.length;r++)v.setViewVisibility(ROWS[r],r<rows?View.VISIBLE:View.GONE);
         for(int i=0;i<DAYS.length;i++){
             int day=dates[i];
-            boolean selected=day==now.getDayOfMonth();
-            LocalDate date=day==0?null:now.withDayOfMonth(day);
+            LocalDate date=day==0?null:viewing.withDayOfMonth(day);
+            boolean selected=CalendarGrid.todayCell(now,date);
             boolean red=date!=null&&BangladeshHolidays.red(date);
             boolean official=date!=null&&BangladeshHolidays.governmentHoliday(date);
             v.setTextViewText(DAYS[i],day==0?"":Integer.toString(day));
@@ -101,7 +112,11 @@ abstract class CalendarWidget extends Base {
                 v.setTextViewText(values[i],content[i]);
             }
         }
-        v.setOnClickPendingIntent(R.id.calendar_month_card,openApp(c));
+        v.setOnClickPendingIntent(R.id.calendar_prev,nav(c,-1));
+        v.setOnClickPendingIntent(R.id.calendar_next,nav(c,1));
+        v.setOnClickPendingIntent(R.id.calendar_month_title,nav(c,0));
+        v.setContentDescription(R.id.calendar_month_title,viewing.format(DateTimeFormatter.ofPattern("MMMM yyyy",Locale.ENGLISH))+". Tap to return to current month.");
+        v.setContentDescription(R.id.calendar_date_card,"Today's English, Bangla and Hijri dates");
         v.setOnClickPendingIntent(R.id.calendar_date_card,openApp(c));
         return v;
     }
@@ -146,8 +161,23 @@ abstract class CalendarWidget extends Base {
         if(am!=null)am.set(AlarmManager.RTC,next.toInstant().toEpochMilli(),midnight(c));
     }
     @Override public void onReceive(Context c,Intent i){
-        super.onReceive(c,i);
         String action=i.getAction();
+        if(NAV.equals(action)){
+            int id=i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);
+            int direction=i.getIntExtra("direction",99);
+            if(direction < -1 || direction > 1)return;
+            AppWidgetManager m=AppWidgetManager.getInstance(c);
+            for(int own:m.getAppWidgetIds(new ComponentName(c,getClass())))if(own==id){
+                LocalDate today=LocalDate.now();
+                YearMonth current=YearMonth.from(today),viewing=displayed(c,today,id);
+                YearMonth target=CalendarGrid.move(current,viewing,direction);
+                android.content.SharedPreferences.Editor e=prefs(c).edit();
+                if(target.equals(current))e.remove(monthKey(id));else e.putString(monthKey(id),target.toString());
+                e.apply();draw(c,m,id);break;
+            }
+            return;
+        }
+        super.onReceive(c,i);
         if(MIDNIGHT.equals(action)||Intent.ACTION_DATE_CHANGED.equals(action)||Intent.ACTION_TIME_CHANGED.equals(action)
                 ||Intent.ACTION_TIMEZONE_CHANGED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
             Base.refresh(c,getClass());scheduleMidnight(c);

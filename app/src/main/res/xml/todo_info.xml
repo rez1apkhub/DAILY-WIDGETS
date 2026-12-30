@@ -6,7 +6,7 @@
     android:minHeight="180dp"
     android:targetCellWidth="4"
     android:targetCellHeight="3"
-    android:minResizeWidth="180dp"
+    android:minResizeWidth="116dp"
     android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"

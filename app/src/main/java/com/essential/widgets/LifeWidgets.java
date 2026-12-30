@@ -53,7 +53,7 @@ public final class LifeWidgets {
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_life);State s;
             try{s=content(c);}catch(Exception ex){s=new State("Unavailable","Tap to check settings");}
             int color=setting(c,widgetId,"textColor",GREEN);
-            float scale=Math.max(.65f,Math.min(1.2f,Math.min(w/200f,h/145f)));
+            float scale=Math.max(.55f,Math.min(1.2f,Math.min(w/200f,h/145f)));
             s.size*=bounded(c,widgetId,"fontSize",22,12,32)/22f;
             String title=label(key());v.setTextViewText(R.id.life_title,title);
             v.setTextColor(R.id.life_main,color);v.setTextColor(R.id.life_timer,color);
@@ -65,6 +65,7 @@ public final class LifeWidgets {
             v.setViewVisibility(R.id.life_image,s.image==null?View.GONE:View.VISIBLE);if(s.image!=null)v.setImageViewBitmap(R.id.life_image,s.image);
             v.setViewVisibility(R.id.life_progress,s.progress<0?View.GONE:View.VISIBLE);if(s.progress>=0)v.setProgressBar(R.id.life_progress,100,Math.min(100,s.progress),false);
             boolean any=false;int[] ids={R.id.life_button0,R.id.life_button1,R.id.life_button2};
+            for(int id:ids)v.setTextViewTextSize(id,2,Math.max(7f,10f*scale));
             for(int i=0;i<3;i++){set(v,ids[i],s.buttons[i]);if(s.buttons[i]!=null){any=true;v.setOnClickPendingIntent(ids[i],s.intents[i]==null?tap(c,ACTION,i):s.intents[i]);}}
             v.setViewVisibility(R.id.life_buttons,any?View.VISIBLE:View.GONE);v.setOnClickPendingIntent(R.id.root,settings(c,key(),widgetId));return v;
         }
@@ -87,22 +88,27 @@ public final class LifeWidgets {
     public static class LockCard extends Base{
         @Override RemoteViews build(Context c,int w,int h){
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_lock);
-            // Fixed neon green; never inherit a white or differently coloured theme.
-            Bitmap b=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);Canvas cv=new Canvas(b);
-            Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(11);p.setStrokeCap(Paint.Cap.ROUND);
-            for(int pass=0;pass<3;pass++){
-                p.setColor(pass==0?0x662bff7e:pass==1?0xbb2bff7e:0xff2bff7e);
-                p.setStrokeWidth(pass==0?18:pass==1?13:9);
-                p.setShadowLayer(pass==0?15:pass==1?7:3,0,0,0xff2bff7e);
-                cv.drawArc(50,20,110,92,180,180,false,p);cv.drawLine(50,56,50,69,p);cv.drawLine(110,56,110,69,p);
-                cv.drawRoundRect(30,67,130,139,16,16,p);
+            // Geometrically centered icon in a square canvas. Thin soft halo, crisp solid core.
+            Bitmap b=Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888);Canvas cv=new Canvas(b);
+            Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+            Path shackle=new Path();shackle.moveTo(64,86);shackle.lineTo(64,65);shackle.cubicTo(64,23,128,23,128,65);shackle.lineTo(128,86);
+            for(int pass=0;pass<2;pass++){
+                p.setColor(pass==0?0x662bff7e:0xff2bff7e);p.setStrokeWidth(pass==0?12:7.5f);
+                if(pass==0)p.setShadowLayer(5,0,0,0x882bff7e);else p.clearShadowLayer();
+                cv.drawPath(shackle,p);cv.drawRoundRect(43,83,149,151,13,13,p);
             }
-            p.setStyle(Paint.Style.FILL);p.setColor(0xffa0ffbd);p.setShadowLayer(9,0,0,0xff2bff7e);cv.drawCircle(80,99,7,p);cv.drawRoundRect(76,100,84,119,4,4,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(0xffb1ffd0);p.clearShadowLayer();cv.drawCircle(96,108,6,p);cv.drawRoundRect(93,109,99,126,3,3,p);
             v.setImageViewBitmap(R.id.lock_icon,b);
             v.setContentDescription(R.id.lock_icon,LockAccess.ready(c)?"Lock screen":"Set up screen lock");
             // A user-initiated Activity pending intent can display setup if permission is missing.
             PendingIntent click=PendingIntent.getActivity(c,381,new Intent(c,ShortcutActivity.class).setAction("com.essential.widgets.LOCK_NOW").putExtra("code",12),FLAGS);
             v.setOnClickPendingIntent(R.id.lock_icon,click);v.setOnClickPendingIntent(R.id.root,click);return v;
+        }
+        @Override void draw(Context c,AppWidgetManager m,int id){
+            widgetId=id;Bundle o=m.getAppWidgetOptions(id);
+            int w=o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,48),h=o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,48);
+            int side=Math.max(32,Math.min(w>0?w:48,h>0?h:48));
+            RemoteViews v=build(c,side,side);v.setImageViewBitmap(R.id.bg,background(c,id,side,side));m.updateAppWidget(id,v);
         }
         @Override public void onReceive(Context c,Intent i){
             // Old pre-update home-screen PendingIntents must never silently use secure Device Admin.
@@ -181,31 +187,59 @@ public final class LifeWidgets {
     }
     static AlarmManager.AlarmClockInfo alarm(Context c){return ((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).getNextAlarmClock();}
     public static class AlarmCard extends Base{
+        private static final String PAGE="com.essential.widgets.ALARM_PAGE";
+        private static String pageKey(int id){return "widget."+id+".alarmPage";}
+        private PendingIntent page(Context c,int next){
+            Intent intent=new Intent(c,AlarmCard.class).setAction(PAGE).setData(Uri.parse("dailywidgets://alarm-page/"+widgetId+"/"+next))
+                  .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId).putExtra("next",next);
+            return PendingIntent.getBroadcast(c,0,intent,FLAGS);
+        }
         @Override RemoteViews build(Context c,int w,int h){
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_alarm);
             v.setOnClickPendingIntent(R.id.alarm_clock,AlarmEngine.clock(c));
             v.setOnClickPendingIntent(R.id.alarm_header,AlarmEngine.clock(c));
             v.setOnClickPendingIntent(R.id.alarm_settings,settings(c,"alarm",widgetId));
             v.setOnClickPendingIntent(R.id.root,settings(c,"alarm",widgetId));
-            AlarmManager.AlarmClockInfo next=alarm(c);
-            String warn=AlarmEngine.blocked(c);
-            v.setTextViewText(R.id.alarm_status,!warn.isEmpty()?warn+" • tap settings":next==null?"No upcoming system alarm":"Next system alarm • "+LifeData.dateTime(next.getTriggerTime()));
+            v.setTextViewText(R.id.alarm_header,w<178?"Alarm":"SMART ALARM");
+            AlarmManager.AlarmClockInfo next=alarm(c);String warn=AlarmEngine.blocked(c);
+            v.setTextViewText(R.id.alarm_status,!warn.isEmpty()?(w<178?"Setup needed":warn):next==null?"No next alarm":w<178?"Next alarm":LifeData.dateTime(next.getTriggerTime()));
+            v.setOnClickPendingIntent(R.id.alarm_status,settings(c,"alarm",widgetId));
             v.setTextColor(R.id.alarm_status,warn.isEmpty()?0xffd1f7ff:0xffffbd69);
-            int[] rows={R.id.alarm_row0,R.id.alarm_row1,R.id.alarm_row2},times={R.id.alarm_time0,R.id.alarm_time1,R.id.alarm_time2},labels={R.id.alarm_label0,R.id.alarm_label1,R.id.alarm_label2},toggles={R.id.alarm_toggle0,R.id.alarm_toggle1,R.id.alarm_toggle2};
-            int visible=h>=148?3:h>=105?2:1;
-            for(int i=0;i<3;i++){
-                v.setViewVisibility(rows[i],i<visible?View.VISIBLE:View.GONE);
+            int[] rows={R.id.alarm_row0,R.id.alarm_row1,R.id.alarm_row2,R.id.alarm_row3,R.id.alarm_row4};
+            int[] times={R.id.alarm_time0,R.id.alarm_time1,R.id.alarm_time2,R.id.alarm_time3,R.id.alarm_time4};
+            int[] labels={R.id.alarm_label0,R.id.alarm_label1,R.id.alarm_label2,R.id.alarm_label3,R.id.alarm_label4};
+            int[] toggles={R.id.alarm_toggle0,R.id.alarm_toggle1,R.id.alarm_toggle2,R.id.alarm_toggle3,R.id.alarm_toggle4};
+            int visible=LifeLogic.alarmVisibleRows(h);
+            int start=LifeLogic.alarmPageStart(prefs(c).getInt(pageKey(widgetId),0),visible);
+            int end=Math.min(AlarmEngine.COUNT,start+visible);
+            v.setTextViewText(R.id.alarm_page,visible<AlarmEngine.COUNT?(start+1)+"–"+end+"/5 ›":"5/5");
+            v.setViewVisibility(R.id.alarm_page,visible<AlarmEngine.COUNT?View.VISIBLE:View.GONE);
+            v.setOnClickPendingIntent(R.id.alarm_page,page(c,LifeLogic.alarmNextPage(start,visible)));
+            for(int row=0;row<rows.length;row++){
+                int i=start+row;
+                boolean show=i<end;v.setViewVisibility(rows[row],show?View.VISIBLE:View.GONE);
+                if(!show)continue;
                 boolean enabled=AlarmEngine.enabled(c,i),scheduled=enabled&&warn.isEmpty()&&LifeData.lng(c,AlarmEngine.k(i,"due"),0)>System.currentTimeMillis();
-                v.setTextViewText(times[i],AlarmEngine.textTime(c,i));
-                v.setTextViewText(labels[i],AlarmEngine.label(c,i)+" • "+AlarmEngine.repeatText(AlarmEngine.repeat(c,i)));
-                v.setTextViewText(toggles[i],scheduled?"ON":enabled?"WAIT":"OFF");v.setTextColor(toggles[i],scheduled?GREEN:enabled?0xffffbd69:0xffaac2ca);
-                v.setInt(toggles[i],"setBackgroundResource",scheduled?R.drawable.clock_today_glow:R.drawable.clock_week_cell);
-                v.setOnClickPendingIntent(toggles[i],tap(c,ACTION,i));
-                v.setOnClickPendingIntent(times[i],settings(c,"alarm",widgetId));v.setOnClickPendingIntent(labels[i],settings(c,"alarm",widgetId));
+                v.setTextViewText(times[row],AlarmEngine.textTime(c,i));
+                v.setTextViewTextSize(times[row],2,w<178?13:16);
+                v.setViewVisibility(labels[row],w<155?View.GONE:View.VISIBLE);
+                v.setTextViewText(labels[row],AlarmEngine.label(c,i)+" • "+AlarmEngine.repeatText(AlarmEngine.repeat(c,i)));
+                v.setTextViewText(toggles[row],scheduled?"ON":enabled?"WAIT":"OFF");v.setTextColor(toggles[row],scheduled?GREEN:enabled?0xffffbd69:0xffaac2ca);
+                v.setTextViewTextSize(toggles[row],2,w<178?10:12);
+                v.setInt(toggles[row],"setBackgroundResource",scheduled?R.drawable.clock_today_glow:R.drawable.clock_week_cell);
+                v.setOnClickPendingIntent(toggles[row],tap(c,ACTION,i));
+                v.setContentDescription(toggles[row],"Alarm "+(i+1)+" "+AlarmEngine.textTime(c,i)+(enabled?", turn off":", turn on"));
+                v.setOnClickPendingIntent(times[row],settings(c,"alarm",widgetId));v.setOnClickPendingIntent(labels[row],settings(c,"alarm",widgetId));
             }
             return v;
         }
         @Override public void onReceive(Context c,Intent i){
+            if(PAGE.equals(i.getAction())){
+                int id=i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1),next=i.getIntExtra("next",0);
+                AppWidgetManager m=AppWidgetManager.getInstance(c);
+                if(next>=0&&next<AlarmEngine.COUNT)for(int own:m.getAppWidgetIds(new ComponentName(c,AlarmCard.class)))if(own==id){prefs(c).edit().putInt(pageKey(id),next).apply();draw(c,m,id);break;}
+                return;
+            }
             if(ACTION.equals(i.getAction())){
                 int slot=i.getIntExtra("index",-1);
                 if(slot>=0&&slot<AlarmEngine.COUNT&&!AlarmEngine.toggle(c,slot))android.widget.Toast.makeText(c,AlarmEngine.blocked(c).isEmpty()?"Alarm could not be scheduled":"Tap alarm settings: "+AlarmEngine.blocked(c),android.widget.Toast.LENGTH_LONG).show();
@@ -302,7 +336,7 @@ public final class LifeWidgets {
     }
     public static class ComposerCard extends Base{
         @Override RemoteViews build(Context c,int w,int h){
-            RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_composer);int[] title={R.id.slotTitle0,R.id.slotTitle1,R.id.slotTitle2,R.id.slotTitle3},value={R.id.slotValue0,R.id.slotValue1,R.id.slotValue2,R.id.slotValue3},sub={R.id.slotSub0,R.id.slotSub1,R.id.slotSub2,R.id.slotSub3},clock={R.id.slotClock0,R.id.slotClock1,R.id.slotClock2,R.id.slotClock3};
+            RemoteViews v=new RemoteViews(c.getPackageName(),w<205?R.layout.widget_composer_compact:R.layout.widget_composer);int[] title={R.id.slotTitle0,R.id.slotTitle1,R.id.slotTitle2,R.id.slotTitle3},value={R.id.slotValue0,R.id.slotValue1,R.id.slotValue2,R.id.slotValue3},sub={R.id.slotSub0,R.id.slotSub1,R.id.slotSub2,R.id.slotSub3},clock={R.id.slotClock0,R.id.slotClock1,R.id.slotClock2,R.id.slotClock3};
             for(int i=0;i<4;i++){String name=slot(c,widgetId,i);String[] data;try{data=module(c,name);}catch(Exception e){data=new String[]{"—","Unavailable"};}v.setTextViewText(title[i],name);v.setTextViewText(value[i],data[0]);v.setTextViewText(sub[i],data[1]);v.setTextColor(value[i],setting(c,widgetId,"textColor",GREEN));v.setTextColor(clock[i],setting(c,widgetId,"textColor",GREEN));v.setViewVisibility(clock[i],"Clock".equals(name)?View.VISIBLE:View.GONE);v.setViewVisibility(value[i],"Clock".equals(name)?View.GONE:View.VISIBLE);}
             v.setOnClickPendingIntent(R.id.root,settings(c,"composer",widgetId));return v;
         }

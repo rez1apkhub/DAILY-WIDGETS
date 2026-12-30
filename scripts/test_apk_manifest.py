@@ -92,8 +92,8 @@ def encode_manifest(root, utf8=True):
 def manifest():
     root = ET.parse(SRC).getroot()
     root.set("package", PACKAGE)
-    root.set(A+"versionCode", "17")
-    root.set(A+"versionName", "2.3.1")
+    root.set(A+"versionCode", "18")
+    root.set(A+"versionName", "2.4")
     root.find("application").set(A+"label", 'Alarm & Timer < Daily "Widgets" · বাংলা '+ "x"*130)
     return root
 
@@ -127,8 +127,8 @@ class ManifestTests(unittest.TestCase):
         for utf8 in [True, False]:
             expected = manifest()
             r = read_manifest(encode_manifest(expected, utf8))
-            self.assertEqual(r.get(A+"versionCode"), "17")
-            self.assertEqual(r.get(A+"versionName"), "2.3.1")
+            self.assertEqual(r.get(A+"versionCode"), "18")
+            self.assertEqual(r.get(A+"versionName"), "2.4")
             self.assertEqual(r.find("application").get(A+"label"), expected.find("application").get(A+"label"))
             self.assertEqual(names(r), names(expected))
 
@@ -162,6 +162,35 @@ class ManifestTests(unittest.TestCase):
                 else:
                     self.assertNotEqual(p.returncode,0,variant)
                     self.assertNotIn("APK VERIFIED",p.stdout)
+
+    def test_legacy_workflow_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk_path = Path(tmp)/"fixture.apk"
+            text_dump = Path(tmp)/"daily-widgets-apk-manifest.xml"
+            text_dump.write_text('<manifest><application label="Alarm & Timer"/></manifest>')
+            command = [sys.executable, str(ROOT/"scripts/validate_source.py")]
+            for case in ("valid", "missing_class", "wrong_version"):
+                root = manifest()
+                classes = names(root)
+                if case == "missing_class":
+                    classes.remove(PACKAGE+".ClockWidget")
+                elif case == "wrong_version":
+                    root.set(A+"versionCode", "16")
+                with zipfile.ZipFile(apk_path,"w") as z:
+                    z.writestr("AndroidManifest.xml", encode_manifest(root))
+                    z.writestr("classes.dex",fixture_dex(classes))
+                for dump in (text_dump, Path(tmp)/"not-exported.xml"):
+                    p = subprocess.run(command+["--apk",str(apk_path),"--apk-manifest",str(dump)],capture_output=True,text=True)
+                    self.assertIn("Legacy workflow detected",p.stdout)
+                    if case == "valid":
+                        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+                        self.assertIn("APK VERIFIED",p.stdout)
+                    else:
+                        self.assertNotEqual(p.returncode,0,case)
+                        self.assertNotIn("APK VERIFIED",p.stdout)
+            p = subprocess.run(command+["--apk-manifest",str(text_dump)],capture_output=True,text=True)
+            self.assertNotEqual(p.returncode,0)
+            self.assertIn("requires --apk",p.stderr)
 
 
 if __name__ == "__main__":

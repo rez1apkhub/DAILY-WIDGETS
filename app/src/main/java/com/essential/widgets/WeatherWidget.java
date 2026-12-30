@@ -33,6 +33,11 @@ public class WeatherWidget extends Base {
         v.setTextViewText(R.id.range, prefs(c).getString("range", ""));
         v.setViewVisibility(R.id.details, width >= 180 ? View.VISIBLE : View.GONE);
         v.setOnClickPendingIntent(R.id.root, tap(c, REFRESH, 0));
+        if(width<195){
+            v.setTextViewTextSize(R.id.temp,2,width<145?19:24);
+            for(int id:new int[]{R.id.city,R.id.condition,R.id.range})v.setTextViewTextSize(id,2,width<145?8:10);
+            v.setViewVisibility(R.id.condition,width<145?android.view.View.GONE:android.view.View.VISIBLE);
+        }
         return v;
     }
 

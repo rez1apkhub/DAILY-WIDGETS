@@ -26,18 +26,21 @@ public class TodoWidget extends Base {
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_todo_scroll);
         JSONArray list=Tasks.all(c);
         String note=prefs(c).getString("note","");
-        boolean showNote=!note.isEmpty()&&height>=190;
+        boolean showNote=!note.isEmpty()&&height>=190&&width>=150;
         int total=list.length(),done=0;
         for(int i=0;i<total;i++){JSONObject t=list.optJSONObject(i);if(t!=null&&t.optBoolean("done"))done++;}
         v.setTextViewText(R.id.todo_count,done+" / "+total);
+        v.setTextViewTextSize(R.id.todo_heading,2,width<155?11:13);
+        v.setTextViewTextSize(R.id.todo_count,2,width<155?9:10);
         v.setProgressBar(R.id.todo_progress,Math.max(1,total),done,false);
         int listHeight=Math.max(1,height-48-(showNote?26:0));
-        v.setViewVisibility(R.id.todo_down,total*30L-2>listHeight?View.VISIBLE:View.GONE);
+        v.setViewVisibility(R.id.todo_down,TaskCollectionService.overflows(c,widgetId,list,width,listHeight)?View.VISIBLE:View.GONE);
         v.setViewVisibility(R.id.note,showNote?View.VISIBLE:View.GONE);
         v.setTextViewText(R.id.note,note);
         v.setOnClickPendingIntent(R.id.add,openApp(c));
         v.setOnClickPendingIntent(R.id.note,openApp(c));
         v.setOnClickPendingIntent(R.id.todo_empty,openApp(c));
+        v.setOnClickPendingIntent(R.id.todo_down,openApp(c));
         v.setEmptyView(R.id.todo_list,R.id.todo_empty);
         v.setPendingIntentTemplate(R.id.todo_list,template(c));
         if(inline(total)){

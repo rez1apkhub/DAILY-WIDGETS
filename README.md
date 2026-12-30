@@ -94,3 +94,6 @@ Responsive IPV-inspired glass dashboard; normal (optional lock-only Accessibilit
 
 ### V2.3.1 verification hotfix
 Apply to the existing V2.3 source tree. Replaces SDK text-manifest parsing with direct binary manifest validation, keeps the 45-provider and DEX-class verification gate, and changes the expected version/artifact to V2.3.1. No app feature or appearance changes. See DEVELOPMENT.md.
+
+### V2.4 — Compact and Calendar update
+One cumulative overlay with the earlier build fixes: centered green lock, smaller responsive glass widgets, five saved alarm slots with compact paging, previous/next month calendar + reset, wrapped scrollable tasks, compact holiday and prayer tables, live next-prayer countdown and compact Composer. Keep the original signing key and update in place. Long-press and resize widgets; launcher grid determines actual side-by-side placement. See DEVELOPMENT.md for setup and test notes.

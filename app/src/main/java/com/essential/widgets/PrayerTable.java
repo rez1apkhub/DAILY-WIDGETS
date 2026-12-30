@@ -53,6 +53,7 @@ final class PrayerTable {
         }
         return new PrayerTable(rows,current,next,previous,tomorrowNext,transition);
     }
+    Instant nextStart(){return tomorrowNext?rows[4].end:rows[next].start;}
     static String digits(String s){
         StringBuilder out=new StringBuilder(s.length());
         for(int i=0;i<s.length();i++){char ch=s.charAt(i);out.append(ch>='0'&&ch<='9'?(char)('০'+ch-'0'):ch);}
