@@ -17,11 +17,10 @@ final class Glass {
     private static final LruCache<String,Bitmap> CACHE=new LruCache<String,Bitmap>(4*1024*1024) {
         @Override protected int sizeOf(String k,Bitmap b){return b.getByteCount();}
     };
-    private static final Bitmap CLEAR_PIXEL=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
     static Bitmap render(Context c,int width,int height,int style){return render(c,width,height,style,75,25,65,55,0);}
     static synchronized Bitmap render(Context c,int width,int height,int style,int opacity,int radius,int thickness,int shadow,int tint){
         style=GlassTheme.clamp(style);
-        if(GlassTheme.isTransparent(style))return CLEAR_PIXEL;
+        if(GlassTheme.isTransparent(style)){opacity=0;thickness=GlassTheme.transparentRim(thickness);shadow=0;tint=0;}
         width=Math.max(48,width);height=Math.max(36,height);
         float scale=Math.min(c.getResources().getDisplayMetrics().density,480f/Math.max(width,height));
         int w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
@@ -56,6 +55,21 @@ final class Glass {
         RectF rect=new RectF(pad,pad,w-pad,h-pad*1.5f);
         if(rect.width()<4||rect.height()<4)return b;
         float r=Math.max(1,Math.min(Math.min(rect.width(),rect.height())/2f,radius*scale));
+        if(GlassTheme.isTransparent(style)){
+            // Clear center: stroke only, with a soft neutral glass edge and no shadow or fill.
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(.7f,scale*(.55f+thickness/52f)));
+            p.setShader(new LinearGradient(0,0,w,h,new int[]{0xdde6faff,0x779cbbc9,0xb8d1e6ee,0xccecfbff},null,Shader.TileMode.CLAMP));
+            cv.drawRoundRect(rect,r,r,p);
+            float inset=Math.max(1f,scale*(1.1f+thickness/52f));
+            RectF inner=new RectF(rect);inner.inset(inset,inset);
+            if(inner.width()>2&&inner.height()>2){
+                p.setStrokeWidth(Math.max(.55f,.55f*scale));
+                p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,new int[]{0x6cffffff,0x1effffff,0x49e0f5ff},null,Shader.TileMode.CLAMP));
+                cv.drawRoundRect(inner,Math.max(1,r-inset),Math.max(1,r-inset),p);
+            }
+            return b;
+        }
         boolean frosted=style==GlassTheme.FROSTED_MULTI,single=style==GlassTheme.SINGLE_COLOR;
         int a=GlassTheme.bodyAlpha(style,opacity);
         int[] shades={0xff28e7ed,0xff4c7bff,0xffb879f6,0xffff8ec7,0xffffd48b};

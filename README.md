@@ -1,15 +1,15 @@
-# DAILY WIDGETS — v2.7
+# DAILY WIDGETS — v2.8
 
 Native Android home-screen widgets (Android 8.0+, compile/target API 35).
 Developed by Md. Rezwanul Islam.
 
 ## Deployment (GitHub Actions)
 1. Create or open the intended GitHub repository.
-2. For the V2.7 cumulative patch, extract and overlay its contents on the existing V2.3.1-or-later project root. Include the hidden `.github/workflows/build.yml`. Keep the existing `app/debug.keystore` and unchanged project files; do not clear the repository. A full source tree can also be uploaded via Git.
+2. For the V2.8 cumulative patch, extract and overlay its contents on the existing V2.3.1-or-later project root. Include the hidden `.github/workflows/build.yml`. Keep the existing `app/debug.keystore` and unchanged project files; do not clear the repository. A full source tree can also be uploaded via Git.
 3. Open Actions > Build APK. It runs on push or manually via Run workflow.
-4. Wait for the build to succeed; download the **DAILY-WIDGETS-V2.7-run-…** artifact. Extract `DAILY-WIDGETS-V2.7.apk` and install it on the phone after allowing installation from that trusted source.
+4. Wait for the build to succeed; download the **DAILY-WIDGETS-V2.8-run-…** artifact. Extract `DAILY-WIDGETS-V2.8.apk` and install it on the phone after allowing installation from that trusted source.
 
-The version is 2.7 (versionCode 21), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
+The version is 2.8 (versionCode 23), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
 
 ## Use
 - Open the Widget Gallery to select and pin any supported widget. If the launcher does not support pinning, long-press the home screen and select Widgets.
@@ -114,3 +114,12 @@ Open **Widget Theme Studio** from the dashboard or Settings. Four visual presets
 Select **Global theme — all widgets** and Save global theme to change defaults while preserving individually styled instances. **Apply this design to EVERY widget** explicitly resets design overrides only. To mix themes, select an already pinned widget by name, ID and reported size, make changes, then choose Save this widget only; Use global theme again removes that instance's customization. Widget positions are launcher-owned and are not available to the app. Preview shows a sample wallpaper and generic text rather than the actual launcher wallpaper. Existing global themes remain supported by backup; device-specific widget IDs/overrides are kept on in-place update, not included in a portable backup.
 
 V2.7 retains V2.6 smart task filtering/edit/reorder/restore/deletion protection, all five alarm slots and their sound/snooze settings, 45 providers, app icon, app ID and signing key. Local theme/task/date/alarm logic and source checks passed. The Android APK build and on-device visuals must be tested with GitHub Actions and an installed APK.
+
+
+### V2.7.1 — Transparent glass border
+Pure Transparent now has a fully clear center and a thin neutral luminous glass rim, without fill or shadow. Its corner radius and rim thickness are editable; existing transparent zero-thickness settings render with a thin default rim. Other themes and V2.6 To-do improvements remain unchanged.
+
+
+### V2.8 — Auto-height To-do card
+The visible glass card adapts to the number of pending tasks with one, two, three or four row slots (81, 114, 147 or 180 dp). Four is the maximum number of fully visible rows; additional tasks stay in the native scrollable list and show the down-arrow overflow cue. A smaller launcher slot may fit fewer than four. Completing a task shrinks the card when the pending count falls below four; restoring a task expands it again. If all tasks are complete, one compact message row remains. Sticky notes remain saved and accessible in the separate Note widget/editor; they no longer enlarge the task card, and a short note can appear in the empty state. On standard Android launchers only the visible card can resize automatically; the home-screen grid cells remain allocated until manually resized. The minimum requested resize height is 81 dp and the visual maximum is 180 dp, with allowance for launcher grid rounding.
+All V2.7.1 glass themes and prior cumulative changes remain included.

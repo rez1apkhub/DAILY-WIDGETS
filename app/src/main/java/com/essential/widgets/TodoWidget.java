@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.List;
 /** A compact, natively scrollable task collection. */
 public class TodoWidget extends Base {
     private static final String TOGGLE="com.essential.widgets.COMPLETE_TASK";
+    private static final int[] VIEWS={R.layout.widget_todo_scroll_1,R.layout.widget_todo_scroll_2,R.layout.widget_todo_scroll_3,R.layout.widget_todo_scroll};
     private PendingIntent template(Context c){
         Intent i=new Intent(c,TodoWidget.class).setAction(TOGGLE)
             .setData(Uri.parse("essentialwidgets://todo/"+widgetId+"/toggle"))
@@ -29,19 +31,19 @@ public class TodoWidget extends Base {
         return PendingIntent.getActivity(c,add?601:602,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     @Override RemoteViews build(Context c,int width,int height){
-        RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget_todo_scroll);
         TaskListModel model=Tasks.snapshot(c);
         List<TaskListModel.Task> list=model.group(false);
         String note=prefs(c).getString("note","");
-        boolean showNote=!note.isEmpty()&&height>=190&&width>=150;
         int total=model.tasks.size(),done=model.completedCount(),pending=list.size();
+        TaskPaging.Viewport viewport=TaskPaging.viewport(height,pending);
+        RemoteViews v=new RemoteViews(c.getPackageName(),VIEWS[viewport.slots-1]);
+        v.setImageViewBitmap(R.id.bg,background(c,widgetId,width,viewport.cardHeight));
         v.setTextViewText(R.id.todo_count,done+" / "+total);
         v.setTextViewTextSize(R.id.todo_heading,2,width<155?11:13);
         v.setTextViewTextSize(R.id.todo_count,2,width<155?9:10);
         v.setProgressBar(R.id.todo_progress,Math.max(1,total),done,false);
-        int listHeight=Math.max(1,height-48-(showNote?26:0));
-        v.setViewVisibility(R.id.todo_down,TaskCollectionService.overflows(c,widgetId,list,width,listHeight)?View.VISIBLE:View.GONE);
-        v.setViewVisibility(R.id.note,showNote?View.VISIBLE:View.GONE);
+        v.setViewVisibility(R.id.todo_down,viewport.overflow?View.VISIBLE:View.GONE);
+        v.setViewVisibility(R.id.note,View.GONE);
         v.setTextViewText(R.id.note,note);
         v.setOnClickPendingIntent(R.id.add,manage(c,true));
         v.setOnClickPendingIntent(R.id.todo_edit,manage(c,false));
@@ -49,7 +51,13 @@ public class TodoWidget extends Base {
         v.setOnClickPendingIntent(R.id.note,manage(c,false));
         v.setOnClickPendingIntent(R.id.todo_empty,manage(c,false));
         v.setOnClickPendingIntent(R.id.todo_down,manage(c,false));
-        v.setTextViewText(R.id.todo_empty,total==0?"No tasks yet. Tap +":"All tasks completed ✓");
+        String empty=total==0?"No tasks yet. Tap +":"All tasks completed ✓";
+        if(pending==0&&!note.isEmpty()&&width>=150){
+            String noteLine=note.replaceAll("\\s+"," ").trim();
+            if(noteLine.length()>80)noteLine=noteLine.substring(0,80)+"…";
+            if(!noteLine.isEmpty())empty+="\n"+noteLine;
+        }
+        v.setTextViewText(R.id.todo_empty,empty);
         v.setEmptyView(R.id.todo_list,R.id.todo_empty);
         v.setPendingIntentTemplate(R.id.todo_list,template(c));
         if(inline(pending)){
@@ -64,7 +72,12 @@ public class TodoWidget extends Base {
         return v;
     }
     @Override void draw(Context c,AppWidgetManager m,int id){
-        super.draw(c,m,id);
+        widgetId=id;
+        Bundle options=m.getAppWidgetOptions(id);
+        int w=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,0);
+        int h=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,0);
+        // Render the card at its own content height, not the launcher's entire reserved rectangle.
+        m.updateAppWidget(id,build(c,w>0?w:300,h>0?h:TaskPaging.MAX_CARD_DP));
         if(!inline(Tasks.snapshot(c).group(false).size()))m.notifyAppWidgetViewDataChanged(id,R.id.todo_list);
     }
     @Override public void onReceive(Context c,Intent i){

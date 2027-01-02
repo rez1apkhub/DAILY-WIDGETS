@@ -13,28 +13,15 @@ import java.util.List;
 public class TaskCollectionService extends RemoteViewsService {
     private static final int[] COLORS={R.drawable.todo_row_0,R.drawable.todo_row_1,R.drawable.todo_row_2,R.drawable.todo_row_3,R.drawable.todo_row_4,R.drawable.todo_row_5};
     static float font(Context c,int widgetId,int width){
-        return Math.min(width<155?10f:11f,Base.bounded(c,widgetId,"fontSize",22,9,32));
+        float sp=Math.min(width<155?10f:11f,Base.bounded(c,widgetId,"fontSize",22,9,32));
+        // Keep two wrapped lines inside the fixed 32dp row on devices with larger system fonts.
+        android.util.DisplayMetrics dm=c.getResources().getDisplayMetrics();
+        float physicalDp=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,sp,dm)/dm.density;
+        return physicalDp>11.5f?sp*11.5f/physicalDp:sp;
     }
     static String snippet(TaskListModel.Task item){
         String task=item.text;
         return "☐  "+(task.length()>240?task.substring(0,240)+"…":task);
-    }
-    // Estimate actual wrapped row height, so the scroll cue covers long tasks as well.
-    static boolean overflows(Context c,int widgetId,List<TaskListModel.Task> tasks,int width,int available){
-        float d=c.getResources().getDisplayMetrics().density;
-        android.text.TextPaint paint=new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,font(c,widgetId,width),c.getResources().getDisplayMetrics()));
-        int px=Math.max(1,Math.round((width-24)*d));
-        float total=0;
-        for(int i=0;i<tasks.size();i++){
-            TaskListModel.Task item=tasks.get(i);
-            String text=snippet(item);
-            android.text.StaticLayout layout=android.text.StaticLayout.Builder.obtain(text,0,text.length(),paint,px)
-                .setIncludePad(false).setMaxLines(2).setEllipsize(android.text.TextUtils.TruncateAt.END).build();
-            total+=Math.max(27,layout.getHeight()/d+8)+2;
-            if(total-2>available)return true;
-        }
-        return false;
     }
     static RemoteViews row(Context c,int widgetId,List<TaskListModel.Task> list,int index){
         TaskListModel.Task item=index>=0&&index<list.size()?list.get(index):null;

@@ -29,7 +29,7 @@ final class GlassTheme {
     static Preset preset(int style){
         switch(clamp(style)){
             case CLEAR_MULTI:return new Preset(CLEAR_MULTI,48,25,60,18,0);
-            case TRANSPARENT:return new Preset(TRANSPARENT,0,25,0,0,0);
+            case TRANSPARENT:return new Preset(TRANSPARENT,0,25,42,0,0);
             case FROSTED_MULTI:return new Preset(FROSTED_MULTI,76,25,55,28,0);
             case SINGLE_COLOR:return new Preset(SINGLE_COLOR,55,25,60,22,0xff29d9ff);
             case 1:return new Preset(1,30,23,68,46,0);
@@ -40,7 +40,9 @@ final class GlassTheme {
             default:return new Preset(0,75,25,65,55,0);
         }
     }
-    /** New materials use distinct opacity ranges; Transparent always has zero alpha. */
+    /** Old borderless transparent settings (0) migrate visually to the requested thin rim. */
+    static int transparentRim(int thickness){return thickness<=0?42:Math.max(8,Math.min(100,thickness));}
+    /** New materials use distinct opacity ranges; transparent body always has zero alpha. */
     static int bodyAlpha(int style,int opacity){
         opacity=Math.max(0,Math.min(100,opacity));style=clamp(style);
         if(style==TRANSPARENT)return 0;

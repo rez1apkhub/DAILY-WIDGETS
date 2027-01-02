@@ -50,6 +50,20 @@ public final class TaskChecks {
         check(large.group(false).size()==39&&large.completedCount()==31&&large.tasks.size()==70,"Pending size independent of total");
         check(large.setDone(large.tasks.get(0).id,false)&&large.group(false).size()==40,"Boundary at 40");
         check(large.setDone(large.tasks.get(1).id,false)&&large.group(false).size()==41,"Large-list adapter boundary");
-        System.out.println("PASS: legacy migration, duplicate task identity, completion filtering, undo, editing, reordering, deletion, empty and large lists.");
+        // The glass card uses exactly one to four slots, independently of total task history.
+        for(int count=0;count<=100;count++){
+            TaskPaging.Viewport v=TaskPaging.viewport(500,count);
+            int expected=Math.max(1,Math.min(4,count));
+            check(v.slots==expected&&v.listSlots==expected,"Pending-count based card size");
+            check(v.cardHeight==48+33*expected&&v.cardHeight<=180,"Four-row card cap");
+            check(v.overflow==(count>4),"Scroll indicator reflects pending overflow");
+        }
+        check(TaskPaging.viewport(81,10).listSlots==1&&TaskPaging.viewport(81,10).overflow,"Small launcher slot");
+        check(TaskPaging.viewport(114,10).listSlots==2&&TaskPaging.viewport(147,10).listSlots==3,"Responsive slot boundaries");
+        check(TaskPaging.viewport(179,4).listSlots==3&&TaskPaging.viewport(180,4).listSlots==4,"Maximum-fit boundary");
+        check(TaskPaging.viewport(180,0).cardHeight==81,"All-complete card shrinks to message");
+        check(TaskPaging.viewport(180,70).cardHeight==180,"Large task lists never enlarge card");
+        System.out.println("PASS: adaptive 1–4 task slots, 81–180dp height, overflow and completed empty state.");
+                System.out.println("PASS: legacy migration, duplicate task identity, completion filtering, undo, editing, reordering, deletion, empty and large lists.");
     }
 }

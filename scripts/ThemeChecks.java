@@ -20,7 +20,8 @@ public final class ThemeChecks {
             check(GlassTheme.bodyAlpha(GlassTheme.TRANSPARENT,opacity)==0,"Transparent ignores opacity");
             check(clear<=single&&single<=frost&&frost<=255,"Distinct opacity behavior");
         }
-        check(GlassTheme.preset(GlassTheme.TRANSPARENT).thickness==0&&GlassTheme.preset(GlassTheme.TRANSPARENT).shadow==0,"No transparent rim or shadow");
+        check(GlassTheme.preset(GlassTheme.TRANSPARENT).thickness>0&&GlassTheme.preset(GlassTheme.TRANSPARENT).shadow==0,"Transparent rim with no shadow");
+        check(GlassTheme.transparentRim(0)==42&&GlassTheme.transparentRim(1)==8&&GlassTheme.transparentRim(100)==100,"Border adjustment and legacy zero-thickness migration");
         check(GlassTheme.preset(GlassTheme.SINGLE_COLOR).tint!=0,"Single color default");
         check(GlassTheme.key(-1,"glassStyle").equals("glassStyle")&&GlassTheme.key(42,"glassStyle").equals("widget.42.glassStyle"),"Scope key");
         Map<String,Integer> settings=new HashMap<>();

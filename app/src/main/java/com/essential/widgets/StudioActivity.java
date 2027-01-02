@@ -192,7 +192,8 @@ public class StudioActivity extends Activity {
         loading=true;int id=selectedId();
         activeStyle=Base.glassStyle(this,id);style.setSelection(activeStyle);
         opacity.setProgress(Base.bounded(this,id,"opacity",75,0,100));radius.setProgress(Base.bounded(this,id,"radius",25,4,48));
-        thick.setProgress(Base.bounded(this,id,"thickness",65,0,100));shadow.setProgress(Base.bounded(this,id,"shadow",55,0,100));
+        thick.setMin(GlassTheme.isTransparent(activeStyle)?8:0);
+        int rim=Base.bounded(this,id,"thickness",65,0,100);thick.setProgress(GlassTheme.isTransparent(activeStyle)?GlassTheme.transparentRim(rim):rim);shadow.setProgress(Base.bounded(this,id,"shadow",55,0,100));
         font.setProgress(Base.bounded(this,id,"fontSize",22,12,32));
         boolean explicit=Base.prefs(this).contains("textColor")||(id>=0&&Base.prefs(this).contains(GlassTheme.key(id,"textColor")));
         textColor.setText(explicit?hex(Base.widgetColor(this,id)):"");
@@ -206,7 +207,7 @@ public class StudioActivity extends Activity {
     private void applyPreset(int material){
         if(tint==null||font==null)return;
         GlassTheme.Preset p=GlassTheme.preset(material);loading=true;
-        activeStyle=p.style;style.setSelection(p.style);
+        activeStyle=p.style;style.setSelection(p.style);thick.setMin(GlassTheme.isTransparent(p.style)?8:0);
         opacity.setProgress(p.opacity);radius.setProgress(p.radius);thick.setProgress(p.thickness);shadow.setProgress(p.shadow);
         tint.setText(p.tint==0?"":hex(p.tint));loading=false;render();
     }
@@ -214,7 +215,7 @@ public class StudioActivity extends Activity {
         if(loading||preview==null||tint==null||textColor==null||font==null||style==null||shadow==null)return;
         int material=GlassTheme.clamp(style.getSelectedItemPosition());boolean transparent=GlassTheme.isTransparent(material);
         for(View v:tintControls){v.setEnabled(!transparent);v.setAlpha(transparent?.42f:1f);}
-        for(SeekBar bar:new SeekBar[]{opacity,radius,thick,shadow}){bar.setEnabled(!transparent);bar.setAlpha(transparent?.42f:1f);}
+        for(SeekBar bar:new SeekBar[]{opacity,shadow}){bar.setEnabled(!transparent);bar.setAlpha(transparent?.42f:1f);}
         for(int i=0;i<presetCards.size();i++){
             boolean selected=GlassTheme.FEATURED[i]==material;
             presetCards.get(i).setBackground(outline(selected?GREEN:0xff38566b,selected?0x5531b78d:0x33213249,14));
@@ -224,7 +225,7 @@ public class StudioActivity extends Activity {
         String description;
         switch(material){
             case GlassTheme.CLEAR_MULTI:description="Light multicolor glass; wallpaper shows through.";break;
-            case GlassTheme.TRANSPARENT:description="No glass background, rim or shadow. Only widget content and status indicators.";break;
+            case GlassTheme.TRANSPARENT:description="Fully transparent center with a subtle glass border. Adjust the corner radius and rim thickness.";break;
             case GlassTheme.FROSTED_MULTI:description="Soft satin multicolor finish. Simulated frosting, not live wallpaper blur.";break;
             case GlassTheme.SINGLE_COLOR:description="Choose a tint for a matching single-color glass finish.";break;
             default:description="Original glass material. Adjust opacity, tint and shape.";break;

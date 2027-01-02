@@ -69,7 +69,20 @@ for expanded,compact in [('widget_holiday','widget_holiday_compact'),('widget_co
     structural={'holiday_next_section','holiday_month_rows'}
     assert layout_ids(expanded)-structural<=layout_ids(compact),(expanded,compact)
 assert {f'alarm_{part}{i}' for i in range(5) for part in ('row','time','label','toggle')}|{'alarm_page'}<=layout_ids('widget_alarm')
-assert {'todo_edit','todo_heading','todo_count','todo_progress','todo_list','todo_empty','todo_down','add'}<=layout_ids('widget_todo_scroll')
+todo_required={'todo_card','bg','todo_edit','todo_heading','todo_count','todo_progress','todo_list','todo_empty','todo_down','add','note'}
+for slots in range(1,5):
+    name='widget_todo_scroll' if slots==4 else f'widget_todo_scroll_{slots}'
+    assert todo_required<=layout_ids(name),name
+    root_layout=ET.parse(res/'layout'/f'{name}.xml').getroot()
+    card=root_layout.find(".//*[@"+ns+"id='@+id/todo_card']")
+    assert card is not None and card.get(ns+'layout_height')==f'{48+33*slots}dp',name
+    assert card.get(ns+'layout_gravity')=='top',name
+    listview=root_layout.find(".//*[@"+ns+"id='@+id/todo_list']")
+    assert listview is not None and listview.get(ns+'dividerHeight')=='1dp',name
+    note=root_layout.find(".//*[@"+ns+"id='@+id/note']")
+    assert note is not None and note.get(ns+'layout_height')=='33dp',name
+assert ET.parse(res/'layout'/'widget_task_scroll_row.xml').getroot().get(ns+'layout_height')=='32dp'
+print('Verified all four bounded To-do card heights and fixed scrolling row geometry.')
 assert {'calendar_prev','calendar_next','calendar_month_title'}<=layout_ids('widget_calendar')
 assert {'prayer_next_countdown'}|{f'prayer_remaining_cell{i}' for i in range(5)}<=layout_ids('widget_prayer_times')
 for name in ['calendar_info','clock_info','holiday_info','prayer_info','todo_info','life_alarm_info','composer_info']:
@@ -98,8 +111,8 @@ if args.apk:
         compiled=read_manifest(apk.read('AndroidManifest.xml'))
     package=compiled.get('package')
     assert package=='com.essential.widgets',package
-    assert compiled.get(ns+'versionName')=='2.7',compiled.get(ns+'versionName')
-    assert compiled.get(ns+'versionCode')=='21',compiled.get(ns+'versionCode')
+    assert compiled.get(ns+'versionName')=='2.8',compiled.get(ns+'versionName')
+    assert compiled.get(ns+'versionCode')=='23',compiled.get(ns+'versionCode')
     def fqcn(name):
         if name.startswith('.'):return package+name
         if '.' not in name:return package+'.'+name
@@ -146,5 +159,5 @@ if args.apk:
     assert package+'.AlarmEngine$Receiver' in classes
     assert package+'.AlarmEngine$RingService' in classes
     assert package+'.AlarmSound' in classes
-    assert {package+'.'+n for n in ('MainActivity','Tasks','TaskListModel','TaskCollectionService','StudioActivity','Glass','GlassTheme')}<=classes, 'Missing task or theme management classes'
-    print('APK VERIFIED: version 2.7 (21), all 45 widget providers and DEX classes, task and theme management, lock/alarm receivers and services, and settings.')
+    assert {package+'.'+n for n in ('MainActivity','Tasks','TaskListModel','TaskPaging','TaskCollectionService','StudioActivity','Glass','GlassTheme')}<=classes, 'Missing task or theme management classes'
+    print('APK VERIFIED: version 2.8 (23), all 45 widget providers and DEX classes, task and theme management, lock/alarm receivers and services, and settings.')
