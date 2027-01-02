@@ -1,15 +1,15 @@
-# DAILY WIDGETS — v1.8
+# DAILY WIDGETS — v2.7
 
 Native Android home-screen widgets (Android 8.0+, compile/target API 35).
 Developed by Md. Rezwanul Islam.
 
 ## Deployment (GitHub Actions)
 1. Create or open the intended GitHub repository.
-2. Extract the complete ZIP. Upload its contents directly to the root of the repository (not a containing folder). Include the hidden `.github/workflows/build.yml` file and `app/debug.keystore`.
+2. For the V2.7 cumulative patch, extract and overlay its contents on the existing V2.3.1-or-later project root. Include the hidden `.github/workflows/build.yml`. Keep the existing `app/debug.keystore` and unchanged project files; do not clear the repository. A full source tree can also be uploaded via Git.
 3. Open Actions > Build APK. It runs on push or manually via Run workflow.
-4. Wait for the build to succeed; download the **DailyWidgets-apk** artifact. Extract `app-debug.apk` and install it on the phone after allowing installation from that trusted source.
+4. Wait for the build to succeed; download the **DAILY-WIDGETS-V2.7-run-…** artifact. Extract `DAILY-WIDGETS-V2.7.apk` and install it on the phone after allowing installation from that trusted source.
 
-The version is 1.8 (versionCode 10), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
+The version is 2.7 (versionCode 21), with the approved Aurora Crystal Glass icon; package ID and the supplied debug signing key are unchanged. This is a private/test debug build, not a production Play Store release. Do not use the provided debug signing key for production.
 
 ## Use
 - Open the Widget Gallery to select and pin any supported widget. If the launcher does not support pinning, long-press the home screen and select Widgets.
@@ -97,3 +97,20 @@ Apply to the existing V2.3 source tree. Replaces SDK text-manifest parsing with 
 
 ### V2.4 — Compact and Calendar update
 One cumulative overlay with the earlier build fixes: centered green lock, smaller responsive glass widgets, five saved alarm slots with compact paging, previous/next month calendar + reset, wrapped scrollable tasks, compact holiday and prayer tables, live next-prayer countdown and compact Composer. Keep the original signing key and update in place. Long-press and resize widgets; launcher grid determines actual side-by-side placement. See DEVELOPMENT.md for setup and test notes.
+
+### V2.5 — Smart Alarm Sound & Snooze
+Each of the five alarms now has its own ringtone or local audio file, 10-second preview, vibration, volume cap, optional 30-second gradual volume and selectable Snooze duration. Existing saved alarms, timer, widget designs and all V2.4 features remain. Grant precise-alarm and notification permissions, test real alarm delivery on your device, and use an update in place. See DEVELOPMENT.md.
+
+
+### V2.6 — Smart To-do management
+The home-screen To-do widget shows only pending tasks. Tapping a pending task immediately marks it completed and refreshes the list; the new item count and progress bar still count all tasks. Completed tasks remain saved. Tap the widget pencil/header to open Productivity → To-do & Sticky notes, or use + to open the same editor with the new-task field focused. Under Completed, uncheck a task to restore it to the widget. Edit text, move tasks up/down within their status group, and explicitly confirm permanent deletion. Legacy tasks and status are retained; stable IDs prevent wrong-task completion after reordering or duplicate names. Both native scroll adapters filter the pending list. No launcher long-press gesture is required.
+
+The patch retains all V2.4–V2.5 changes, version 20, the same package and signing key. Update the existing repository in one commit and install over the previous APK without uninstalling. Local model, source, date/alarm and synthetic APK tests passed; actual APK and launcher behavior still require GitHub Actions and phone testing.
+
+
+### V2.7 — Widget Theme Studio (includes V2.6)
+Open **Widget Theme Studio** from the dashboard or Settings. Four visual presets use the real glass renderer: Clear Multicolor, Pure Transparent, Frosted Multicolor and Single Color Glass. The six original glass materials remain selectable, and the current design is unchanged until saved. Choose a tint from the color palette or enter a custom hex value, adjust opacity, rounded corners, rim thickness and depth, and customize supported text color/size. Pure Transparent removes the outer card and decorative to-do row backgrounds; functional icons, table dividers and state highlights still appear. Frosting is a simulated static satin material, not a live blur of the phone wallpaper.
+
+Select **Global theme — all widgets** and Save global theme to change defaults while preserving individually styled instances. **Apply this design to EVERY widget** explicitly resets design overrides only. To mix themes, select an already pinned widget by name, ID and reported size, make changes, then choose Save this widget only; Use global theme again removes that instance's customization. Widget positions are launcher-owned and are not available to the app. Preview shows a sample wallpaper and generic text rather than the actual launcher wallpaper. Existing global themes remain supported by backup; device-specific widget IDs/overrides are kept on in-place update, not included in a portable backup.
+
+V2.7 retains V2.6 smart task filtering/edit/reorder/restore/deletion protection, all five alarm slots and their sound/snooze settings, 45 providers, app icon, app ID and signing key. Local theme/task/date/alarm logic and source checks passed. The Android APK build and on-device visuals must be tested with GitHub Actions and an installed APK.

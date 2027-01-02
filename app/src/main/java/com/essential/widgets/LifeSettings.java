@@ -10,6 +10,9 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.*;
 import android.net.Uri;
+import android.media.MediaPlayer;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.os.*;
 import android.provider.*;
 import android.view.View;
@@ -20,7 +23,9 @@ import java.util.*;
 
 /** Configuration screens; permissions are opt-in and unrelated widgets remain usable. */
 public class LifeSettings extends Activity implements SensorEventListener {
-    private String kind;private int widgetId,contactIndex;private LinearLayout root;private TextView status;private ImageView compass;
+    private String kind;private int widgetId,contactIndex,soundSlot=-1;
+    private static final int PICK_TONE=141,PICK_AUDIO=142;
+    private MediaPlayer previewPlayer;private final Handler previewHandler=new Handler(Looper.getMainLooper());private LinearLayout root;private TextView status;private ImageView compass;
     private SensorManager sensors;private EditText[] contactNames,contactNumbers;
     private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
     String get(String key,String fallback){return LifeData.get(this,key,fallback);}
@@ -36,11 +41,11 @@ public class LifeSettings extends Activity implements SensorEventListener {
     void permissions(){if(Build.VERSION.SDK_INT>=33&&!LifeData.permission(this,Manifest.permission.POST_NOTIFICATIONS))requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},120);}
     void exact(){if(Build.VERSION.SDK_INT>=31){AlarmManager a=(AlarmManager)getSystemService(ALARM_SERVICE);if(a.canScheduleExactAlarms())toast("Precise alarms allowed");else startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));}else toast("Alarm access available");}
     void refreshAsync(Runnable r){status.setText("Refreshing…");new Thread(()->{try{r.run();LifeWidgets.update(getApplicationContext());runOnUiThread(()->{if(!isFinishing())render();});}catch(Exception e){runOnUiThread(()->status.setText("Refresh failed. Check connection or permission."));}}).start();}
-    @Override public void onCreate(Bundle b){super.onCreate(b);kind=getIntent().getStringExtra("kind");if(kind==null)kind="directory";widgetId=getIntent().getIntExtra("widgetId",-1);render();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);kind=getIntent().getStringExtra("kind");if(kind==null)kind="directory";widgetId=getIntent().getIntExtra("widgetId",-1);soundSlot=getIntent().getIntExtra("soundSlot",-1);render();}
     void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0b1c2f,0xff17303b,0xff151d32}));
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(14),dp(18),dp(24));scroll.addView(root);setContentView(scroll);
-        line(kind.equals("directory")?"Daily widget settings":LifeWidgets.label(kind),24,LifeWidgets.GREEN);status=line("",13,0xff90ffbc);
+        line(kind.equals("directory")?"Daily widget settings":kind.equals("alarmSound")?"Alarm "+(soundSlot+1)+" Sound Settings":LifeWidgets.label(kind),24,LifeWidgets.GREEN);status=line("",13,0xff90ffbc);
         switch(kind){
             case "directory":for(int i=0;i<LifeWidgets.KEYS.length;i++){final int n=i;button(LifeWidgets.LABELS[i],()->startActivity(LifeWidgets.config(this,LifeWidgets.KEYS[n],-1)));}break;
             case "lock":lock();break;
@@ -54,6 +59,7 @@ public class LifeSettings extends Activity implements SensorEventListener {
             case "contacts":contacts();break;
             case "habit":habit();break;
             case "alarm":alarms();break;
+            case "alarmSound":alarmSoundSettings();break;
             case "stopwatch":hint("Elapsed time is shared across stopwatch widgets. The timer pauses on reboot; unsaved running time after the last pause is not retained.");button("Start",()->{LifeWidgets.stopwatchAction(this,0);render();});button("Pause",()->{LifeWidgets.stopwatchAction(this,1);render();});button("Reset",()->{LifeWidgets.stopwatchAction(this,2);render();});status.setText(LifeLogic.duration(LifeWidgets.stopwatchElapsed(this)));button("Add Stopwatch widget",()->GalleryActivity.requestPin(this,LifeWidgets.StopwatchCard.class));break;
             case "timer":quickTimer();break;
             case "progress":hint("Shows the percentage of current day, month and year elapsed. Updates at launcher refresh intervals or with the Refresh button.");button("Add Day Progress widget",()->GalleryActivity.requestPin(this,LifeWidgets.ProgressCard.class));break;
@@ -98,7 +104,7 @@ public class LifeSettings extends Activity implements SensorEventListener {
         status.setText(LockAccess.status(this));
     }
     void alarms(){
-        hint("These five saved alarms belong to DAILY WIDGETS. Android does not expose the saved list from other Clock apps. Open the phone's own Clock separately.");
+        hint("These five saved alarms belong to DAILY WIDGETS. Save the time and label before opening Sound & Snooze. Android does not expose the saved list from other Clock apps. Open the phone's own Clock separately.");
         button("Open default phone Alarm / Clock",()->AlarmEngine.openClock(this));
         button("Add Smart Alarm widget",()->GalleryActivity.requestPin(this,LifeWidgets.AlarmCard.class));
         button("Allow precise alarms",this::exact);button("Allow notifications",this::permissions);button("Notification settings",()->startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));
@@ -115,12 +121,98 @@ public class LifeSettings extends Activity implements SensorEventListener {
                 AlarmEngine.save(this,n,t.getHour()*60+t.getMinute(),mode.getSelectedItemPosition(),label);
                 AlarmEngine.refresh(this);toast("Saved");render();
             });
-            button(AlarmEngine.enabled(this,i)?"Turn OFF":"Turn ON",()->{
+                        button("Sound & Snooze • "+AlarmSound.title(this,n),()->startActivityForResult(LifeWidgets.config(this,"alarmSound",widgetId).putExtra("soundSlot",n),143));
+            if(AlarmEngine.snoozed(this,i))hint("Snoozed until "+LifeData.dateTime(AlarmEngine.snoozeAt(this,i)));
+            button(AlarmEngine.enabled(this,i)||AlarmEngine.snoozed(this,i)?"Turn OFF / cancel snooze":"Turn ON",()->{
                 if(!AlarmEngine.toggle(this,n))toast(AlarmEngine.blocked(this).isEmpty()?"Alarm scheduling failed":AlarmEngine.blocked(this));
                 AlarmEngine.refresh(this);render();
             });
         }
         status.setText(AlarmEngine.ready(this)?"Alarm permissions ready":AlarmEngine.blocked(this));
+    }
+    void alarmSoundSettings(){
+        if(!AlarmSound.valid(soundSlot)){hint("Select an alarm from Smart Alarm.");return;}
+        final int slot=soundSlot;
+        line(AlarmEngine.label(this,slot)+" • "+AlarmEngine.textTime(this,slot),20,Color.WHITE);
+        status.setText("Settings save automatically");
+        hint("Selected ringtone");line(AlarmSound.title(this,slot),17,LifeWidgets.GREEN);
+        button("Choose phone ringtone",()->{
+            stopPreview();String saved=AlarmSound.uri(this,slot);
+            Uri selected=saved.isEmpty()?Settings.System.DEFAULT_ALARM_ALERT_URI:Uri.parse(saved);
+            Intent i=new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE,RingtoneManager.TYPE_ALARM|RingtoneManager.TYPE_RINGTONE|RingtoneManager.TYPE_NOTIFICATION)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT,true)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,Settings.System.DEFAULT_ALARM_ALERT_URI)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT,false)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,selected)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE,"Alarm "+(slot+1)+" ringtone");
+            startActivityForResult(i,PICK_TONE);
+        });
+        button("Choose audio file",()->{
+            stopPreview();Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(i,PICK_AUDIO);
+        });
+        button("Use system default alarm",()->{stopPreview();AlarmSound.choose(this,slot,null,null);render();});
+        button("Preview ringtone (10s)",()->previewTone(slot));
+        button("Stop preview",this::stopPreview);
+        CheckBox vibration=new CheckBox(this);vibration.setText("Vibration while ringing");vibration.setTextColor(Color.WHITE);vibration.setChecked(AlarmSound.vibrate(this,slot));root.addView(vibration);
+        vibration.setOnCheckedChangeListener((b,on)->put(AlarmEngine.k(slot,"vibrate"),on));
+        CheckBox gradual=new CheckBox(this);gradual.setText("Gradually increase volume (30 seconds)");gradual.setTextColor(Color.WHITE);gradual.setChecked(AlarmSound.gradual(this,slot));root.addView(gradual);
+        gradual.setOnCheckedChangeListener((b,on)->put(AlarmEngine.k(slot,"gradual"),on));
+        TextView volumeLabel=line("Alarm volume: "+AlarmSound.volume(this,slot)+"% of system alarm volume",15,Color.WHITE);
+        SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(AlarmSound.volume(this,slot));root.addView(volume,new LinearLayout.LayoutParams(-1,dp(42)));
+        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onStartTrackingTouch(SeekBar s){}
+            public void onStopTrackingTouch(SeekBar s){}
+            public void onProgressChanged(SeekBar s,int n,boolean user){volumeLabel.setText("Alarm volume: "+n+"% of system alarm volume");if(user)put(AlarmEngine.k(slot,"volume"),n);}
+        });
+        String[] options={"Disabled","3 min","5 min","10 min","15 min","20 min","30 min"};
+        int[] durations={0,3,5,10,15,20,30};
+        int saved=AlarmSound.snooze(this,slot);String current=saved==0?"Disabled":saved+" min";
+        Spinner snooze=select("Snooze duration",options,current);
+        snooze.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> parent,View view,int position,long id){put(AlarmEngine.k(slot,"snoozeMin"),durations[position]);}
+            public void onNothingSelected(AdapterView<?> parent){}
+        });
+        hint("Set vibration ON if you choose 0% volume. Snooze appears on the ringing notification. Toggle an alarm off to cancel its snooze. Audio files stay on your device; unavailable tones fall back to the phone's default alarm. The volume slider never changes system volume.");
+        button("Done",()->{stopPreview();AlarmEngine.refresh(this);finish();});
+    }
+    private void stopPreview(){
+        previewHandler.removeCallbacksAndMessages(null);
+        MediaPlayer p=previewPlayer;previewPlayer=null;if(p!=null)try{p.release();}catch(RuntimeException ignored){}
+    }
+    private void previewTone(int slot){stopPreview();previewCandidate(slot,AlarmSound.candidates(this,slot),0);}
+    private void previewCandidate(int slot,java.util.List<Uri> candidates,int start){
+        for(int n=start;n<candidates.size();n++){
+            final int next=n+1;
+            try{MediaPlayer p=new MediaPlayer();previewPlayer=p;p.setAudioAttributes(AlarmSound.attributes());
+                p.setDataSource(this,candidates.get(n));
+                p.setOnPreparedListener(mp->{if(previewPlayer!=mp)return;try{float v=LifeLogic.alarmGain(AlarmSound.volume(this,slot),false,0);mp.setVolume(v,v);mp.start();previewHandler.postDelayed(this::stopPreview,10000);}catch(RuntimeException e){stopPreview();previewCandidate(slot,candidates,next);}});
+                p.setOnErrorListener((mp,what,extra)->{if(previewPlayer==mp){stopPreview();previewCandidate(slot,candidates,next);}return true;});
+                p.prepareAsync();if(n>0)toast("Previewing fallback tone");return;
+            }catch(Exception ex){stopPreview();}
+        }
+        toast("No playable ringtone. Choose another audio file.");
+    }
+    private void soundResult(int request,int result,Intent data){
+        if(result!=RESULT_OK||data==null||!AlarmSound.valid(soundSlot))return;
+        if(request==PICK_TONE){
+            Uri uri=(Uri)data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            if(uri==null){toast("Choose a ringtone or system default");return;}
+            String label="Phone ringtone";
+            try{Ringtone tone=RingtoneManager.getRingtone(this,uri);if(tone!=null)label=tone.getTitle(this);}catch(RuntimeException ignored){}
+            AlarmSound.choose(this,soundSlot,uri,label);
+        }else{
+            Uri uri=data.getData();if(uri==null)return;
+            try{
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                String label="Local audio";
+                try(Cursor cur=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(cur!=null&&cur.moveToFirst())label=cur.getString(0);}catch(Exception ignored){}
+                AlarmSound.choose(this,soundSlot,uri,label);
+            }catch(RuntimeException e){toast("Could not keep access to this file. Select audio from another folder.");return;}
+        }
+        stopPreview();render();AlarmEngine.refresh(this);
     }
     void quickTimer(){
         hint("Offline timer with an audible alert. Requires precise-alarm and notification permission. A reboot cancels an unfinished timer.");
@@ -197,10 +289,10 @@ public class LifeSettings extends Activity implements SensorEventListener {
     }
     void qibla(){hint("Keep the phone flat and away from magnetic objects. Live direction uses the rotation-vector sensor and local magnetic declination; if unavailable, use the true-north bearing.");try{double b=LifeWidgets.qibla(this);status.setText("True-north Qibla: "+Math.round(b)+"°");compass=new ImageView(this);compass.setImageBitmap(LifeWidgets.compass(b));root.addView(compass,new LinearLayout.LayoutParams(-1,dp(230)));}catch(Exception e){status.setText("Invalid location");}button("Prayer / location settings",()->startActivity(new Intent(this,PrayerSettingsActivity.class)));}
     @Override protected void onResume(){super.onResume();if(kind==null)return;if(kind.equals("lock")){status.setText(LockAccess.status(this));Base.refresh(this,LifeWidgets.LockCard.class);}if(kind.equals("qibla")){sensors=(SensorManager)getSystemService(SENSOR_SERVICE);Sensor s=sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);if(s!=null)sensors.registerListener(this,s,SensorManager.SENSOR_DELAY_UI);}if(kind.equals("alarm")||kind.equals("timer")){AlarmEngine.ensureScheduled(this);status.setText(AlarmEngine.ready(this)?"Permissions ready":AlarmEngine.blocked(this));AlarmEngine.refresh(this);}if(kind.equals("usage"))status.setText(LifeData.usageAllowed(this)?"Usage access granted":"Usage access required");LifeData.schedule(this);}
-    @Override protected void onPause(){if(sensors!=null)sensors.unregisterListener(this);super.onPause();}
+    @Override protected void onPause(){stopPreview();if(sensors!=null)sensors.unregisterListener(this);super.onPause();}
     long lastCompass;
     @Override public void onSensorChanged(SensorEvent event){if(compass==null||SystemClock.elapsedRealtime()-lastCompass<100)return;lastCompass=SystemClock.elapsedRealtime();try{float[] r=new float[9],o=new float[3];SensorManager.getRotationMatrixFromVector(r,event.values);SensorManager.getOrientation(r,o);String[] v=PrayerSettingsActivity.read(this);GeomagneticField field=new GeomagneticField(Float.parseFloat(v[1]),Float.parseFloat(v[2]),0,System.currentTimeMillis());double heading=LifeLogic.normalize(Math.toDegrees(o[0])+field.getDeclination()),target=LifeWidgets.qibla(this);compass.setImageBitmap(LifeWidgets.compass(LifeLogic.normalize(target-heading)));status.setText("Heading "+Math.round(heading)+"°  •  Qibla "+Math.round(target)+"°");}catch(Exception ignored){}}
     @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==101){Base.refresh(this,LifeWidgets.LockCard.class);return;}if(request==102&&result==RESULT_OK&&data!=null&&data.getData()!=null&&contactNames!=null){try(Cursor cur=getContentResolver().query(data.getData(),new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER},null,null,null)){if(cur!=null&&cur.moveToFirst()){contactNames[contactIndex].setText(cur.getString(0));contactNumbers[contactIndex].setText(cur.getString(1));}}catch(Exception ex){toast("Unable to read contact; enter manually");}}}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==PICK_TONE||request==PICK_AUDIO){soundResult(request,result,data);return;}if(request==143){render();return;}if(request==101){Base.refresh(this,LifeWidgets.LockCard.class);return;}if(request==102&&result==RESULT_OK&&data!=null&&data.getData()!=null&&contactNames!=null){try(Cursor cur=getContentResolver().query(data.getData(),new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER},null,null,null)){if(cur!=null&&cur.moveToFirst()){contactNames[contactIndex].setText(cur.getString(0));contactNumbers[contactIndex].setText(cur.getString(1));}}catch(Exception ex){toast("Unable to read contact; enter manually");}}}
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){if(request==121)refreshAsync(()->LifeData.agenda(getApplicationContext()));else if(request==122)toast("Permission granted. Tap Start tracking.");else {if(kind.equals("alarm")||kind.equals("timer"))AlarmEngine.ensureScheduled(this);LifeWidgets.update(this);}}}
 }

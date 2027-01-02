@@ -164,6 +164,22 @@ public class LogicChecks {
             check(t.nextStart().equals(t.tomorrowNext?t.rows[4].end:t.rows[t.next].start),"Tomorrow Fajr or actual next prayer");
         }
         System.out.println("PASS: calendar month browsing, five-slot wire ID mapping, compact paging, next prayer countdown.");
+        Set<Integer> allAlarmWires=new HashSet<>();allAlarmWires.add(LifeLogic.TIMER_ID);
+        for(int slot=0;slot<LifeLogic.ALARM_COUNT;slot++){
+            check(allAlarmWires.add(LifeLogic.alarmWireId(slot)),"Unique regular alarm wire");
+            int sw=LifeLogic.snoozeWireId(slot);
+            check(allAlarmWires.add(sw)&&LifeLogic.snoozeSlot(sw)==slot,"Unique snooze wire");
+            check(LifeLogic.alarmSlot(sw)==-1&&LifeLogic.snoozeSlot(LifeLogic.alarmWireId(slot))==-1,"No snooze/regular collision");
+        }
+        check(LifeLogic.snoozeSlot(LifeLogic.TIMER_ID)==-1,"No snooze/timer collision");
+        long at=Instant.parse("2026-12-31T23:58:00Z").toEpochMilli();
+        check(LifeLogic.snoozeDue(at,5)==at+300000L,"Snooze rolls over midnight");
+        check(Math.abs(LifeLogic.alarmGain(80,true,0)-.12f)<.0001f,"Ramp begins at 15% of cap");
+        check(Math.abs(LifeLogic.alarmGain(80,true,15000)-.46f)<.0001f,"Ramp midpoint");
+        check(Math.abs(LifeLogic.alarmGain(80,true,30000)-.8f)<.0001f,"Ramp ends at cap");
+        check(Math.abs(LifeLogic.alarmGain(50,false,0)-.5f)<.0001f,"Fixed volume");
+        check(LifeLogic.alarmGain(0,true,30000)==0f&&LifeLogic.alarmGain(150,false,0)==1f,"Volume bounds");
+        System.out.println("PASS: five independent snooze IDs, timer isolation, midnight snooze, per-alarm volume and 30-second ramp.");
         System.out.println("Sample calculated Dhaka 2026-12-28: "+Arrays.toString(sample)+" minutes after midnight");
     }
 }

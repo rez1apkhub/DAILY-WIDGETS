@@ -75,4 +75,15 @@ final class LifeLogic {
     static int alarmVisibleRows(int height){return Math.max(1,Math.min(ALARM_COUNT,(height-49)/24));}
     static int alarmPageStart(int storedSlot,int rows){rows=Math.max(1,Math.min(ALARM_COUNT,rows));return Math.floorDiv(Math.max(0,Math.min(ALARM_COUNT-1,storedSlot)),rows)*rows;}
     static int alarmNextPage(int slot,int rows){int next=alarmPageStart(slot,rows)+rows;return next>=ALARM_COUNT?0:next;}
+
+    static final int SNOOZE_BASE=20;
+    static int snoozeWireId(int slot){if(slot<0||slot>=ALARM_COUNT)throw new IllegalArgumentException("Alarm slot");return SNOOZE_BASE+slot;}
+    static int snoozeSlot(int wire){int slot=wire-SNOOZE_BASE;return slot>=0&&slot<ALARM_COUNT?slot:-1;}
+    static long snoozeDue(long now,int minutes){if(minutes<1||minutes>30)throw new IllegalArgumentException("Snooze minutes");return now+minutes*60000L;}
+    static float alarmGain(int percent,boolean gradual,long elapsed){
+        float cap=Math.max(0,Math.min(100,percent))/100f;
+        if(!gradual)return cap;
+        float progress=Math.max(0f,Math.min(1f,elapsed/30000f));
+        return cap*(.15f+.85f*progress);
+    }
 }

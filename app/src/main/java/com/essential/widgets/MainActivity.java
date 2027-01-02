@@ -45,12 +45,33 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private LinearLayout page;
     private LinearLayout taskList;
+    private EditText newTask;
+    static final String OPEN_TASKS="com.essential.widgets.OPEN_TASKS";
     private EditText note;
     private boolean dashboard=true;
     private static final int CYAN=0xff30d7ff,PINK=0xffff76cc,PURPLE=0xffb594ff,GOLD=0xffffc85f,GREEN=0xff39f5ae,BLUE=0xff6cafff;
 
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);showDashboard();
+        super.onCreate(state);
+        if(!routeTasks(getIntent()))showDashboard();
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        routeTasks(intent);
+    }
+    private boolean routeTasks(Intent intent){
+        if(intent==null||!OPEN_TASKS.equals(intent.getAction()))return false;
+        showNotes();
+        if(intent.getBooleanExtra("focusNewTask",false)&&newTask!=null){
+            newTask.requestFocus();
+            newTask.post(()->{
+                if(newTask!=null&&newTask.hasFocus())
+                    ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                        .showSoftInput(newTask,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            });
+        }
+        return true;
     }
     private void showNotes(){
         if(note!=null)saveNote();
@@ -70,6 +91,7 @@ public class MainActivity extends Activity {
         title("Notes & tasks", 18);
         title("To-do", 18);
         final EditText task = field("New task", "");
+        newTask=task;
         button("Add task", v -> {
             String text = task.getText().toString().trim();
             if (text.isEmpty()) return;
@@ -100,12 +122,12 @@ public class MainActivity extends Activity {
             toast("Saved");
         });
         title("Weather data by Open-Meteo.com", 12);
-
+        showTasks();
     }
 
     // Responsive eight-tile home page inspired by the supplied IPV Product Info layout.
     private void showDashboard(){
-        if(note!=null){saveNote();note=null;}taskList=null;dashboard=true;
+        if(note!=null){saveNote();note=null;}taskList=null;newTask=null;dashboard=true;
         FrameLayout canvas=new FrameLayout(this);canvas.setFitsSystemWindows(true);
         canvas.setBackgroundColor(0xff060f20);
         View backdrop=new View(this){
@@ -145,7 +167,7 @@ public class MainActivity extends Activity {
         if(compact){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(grid,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));}
         else root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         String[] icons={"🧩","🔒","⏰","🗓","📝","🕌","🛠","💎"};
-        String[] labels={"Widget\nGallery","One Touch\nScreen Lock","Smart Alarm\n& Timer","Calendar\n& Holidays","Productivity","Islamic\nWidgets","Smart\nUtilities","Liquid Glass\nStudio"};
+        String[] labels={"Widget\nGallery","One Touch\nScreen Lock","Smart Alarm\n& Timer","Calendar\n& Holidays","Productivity","Islamic\nWidgets","Smart\nUtilities","Widget Theme\nStudio"};
         int[] colors={CYAN,GREEN,GOLD,PURPLE,PINK,BLUE,0xff8bdd69,0xffd59bff};
         Runnable[] actions={this::showGallery,()->openLife("lock"),this::alarmMenu,this::calendarMenu,this::productivityMenu,this::islamicMenu,this::utilityMenu,()->startActivity(new Intent(this,StudioActivity.class))};
         for(int r=0;r<4;r++){
@@ -188,7 +210,7 @@ public class MainActivity extends Activity {
     private void productivityMenu(){choices("Productivity",new String[]{"To-do & Sticky notes","Daily Agenda","Smart Reminders","Office Duty / Shift","Focus Timer","Habit Tracker","Bill Tracker"},new Runnable[]{this::showNotes,()->openLife("agenda"),()->openLife("reminders"),()->openLife("shift"),()->openLife("focus"),()->openLife("habit"),()->openLife("bills")});}
     private void islamicMenu(){choices("Islamic widgets",new String[]{"Namaz settings","Ramadan Sehri & Iftar","Qibla Direction","Daily Quran & Hadith","Sunrise & Sunset"},new Runnable[]{()->startActivity(new Intent(this,PrayerSettingsActivity.class)),()->openLife("ramadan"),()->openLife("qibla"),()->openLife("faith"),()->openLife("sun")});}
     private void utilityMenu(){choices("Smart utilities",new String[]{"Quick Timer","Live Stopwatch","Day Progress","Saved Alarm","Quick Contacts","Data Usage","Daily Steps","QR Code","Currency Converter","Smart Widget Composer","All widget settings"},new Runnable[]{()->openLife("timer"),()->openLife("stopwatch"),()->openLife("progress"),()->openLife("alarm"),()->openLife("contacts"),()->openLife("usage"),()->openLife("steps"),()->openLife("qr"),()->openLife("currency"),()->openLife("composer"),()->openLife("directory")});}
-    private void settingsMenu(){choices("Settings",new String[]{"Screen Lock settings","Widget content & preferences","Liquid Glass Studio","Notes, tasks & weather city","Backup / Restore","Check Android widget availability"},new Runnable[]{()->openLife("lock"),this::showContent,()->startActivity(new Intent(this,StudioActivity.class)),this::showNotes,this::backupMenu,()->GalleryActivity.showReport(this)});}
+    private void settingsMenu(){choices("Settings",new String[]{"Screen Lock settings","Widget content & preferences","Widget Theme Studio","Notes, tasks & weather city","Backup / Restore","Check Android widget availability"},new Runnable[]{()->openLife("lock"),this::showContent,()->startActivity(new Intent(this,StudioActivity.class)),this::showNotes,this::backupMenu,()->GalleryActivity.showReport(this)});}
     @Override public void onBackPressed(){if(!dashboard)showDashboard();else super.onBackPressed();}
 
     private void pin(Class<?> type){
@@ -248,7 +270,7 @@ public class MainActivity extends Activity {
             if(i==0)in.putExtra(Intent.EXTRA_TITLE,"DailyWidgets-backup.json");startActivityForResult(in,i==0?102:103);
         }).setNegativeButton("Cancel",null).show();
     }
-    private boolean allowedBackup(String key){if(key.matches("life\\.smartAlarm\\.[0-4]\\.(time|repeat|label)"))return true;if(key.startsWith("life."))return java.util.Arrays.asList("life.shiftName","life.shiftStart","life.shiftEnd","life.reminders","life.birthdays","life.bills","life.focusWorkMin","life.focusBreakMin","life.habitName0","life.habitName1","life.habitName2","life.stepsGoal","life.rateBase","life.rateAmount").contains(key)||key.matches("life\\.habit\\.[0-2]\\.\\d{4}-\\d{2}-\\d{2}");return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
+    private boolean allowedBackup(String key){if(key.matches("life\\.smartAlarm\\.[0-4]\\.(time|repeat|label|vibrate|gradual|volume|snoozeMin)"))return true;if(key.startsWith("life."))return java.util.Arrays.asList("life.shiftName","life.shiftStart","life.shiftEnd","life.reminders","life.birthdays","life.bills","life.focusWorkMin","life.focusBreakMin","life.habitName0","life.habitName1","life.habitName2","life.stepsGoal","life.rateBase","life.rateAmount").contains(key)||key.matches("life\\.habit\\.[0-2]\\.\\d{4}-\\d{2}-\\d{2}");return java.util.Arrays.asList("theme","opacity","glassStyle","radius","thickness","shadow","gloss","fontSize","textColor","tint","tasks","note","city","eventName","eventDate","prayerTimes","prayerCity","prayerLat","prayerLon","prayerZone","prayerFajrAngle","prayerIshaAngle","prayerAsrFactor","prayerOffsets","prayerSunriseOffset","prayerHijriOffset","quote","currency","expense","budget","worldZone","tasbih","water","waterDay").contains(key);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         try{
@@ -321,32 +343,106 @@ public class MainActivity extends Activity {
     private void showTasks() {
         if(taskList==null)return;
         taskList.removeAllViews();
-        JSONArray list = Tasks.all(this);
-        for (int i = 0; i < list.length(); i++) {
-            final int index = i;
-            JSONObject t = list.optJSONObject(i);
-            if(t==null)continue;
-            LinearLayout row = new LinearLayout(this);
-            TextView text = new TextView(this);
-            text.setText((t.optBoolean("done") ? "☑  " : "☐  ") + t.optString("text"));
-            text.setTextColor(0xFFFFFFFF);
-            text.setTextSize(16);
-            text.setMinHeight(dp(48));
-            text.setPadding(0, dp(12), 0, dp(12));
-            text.setOnClickListener(v -> {
-                Tasks.toggle(this, index);
-                showTasks();
-            });
-            row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
-            Button delete = new Button(this);
-            delete.setText("Delete");
-            delete.setOnClickListener(v -> {
-                Tasks.remove(this, index);
-                showTasks();
-            });
-            row.addView(delete);
-            taskList.addView(row);
+        TaskListModel model=Tasks.snapshot(this);
+        showTaskGroup(model.group(false),false);
+        showTaskGroup(model.group(true),true);
+    }
+
+    private void showTaskGroup(java.util.List<TaskListModel.Task> tasks, boolean completed){
+        TextView heading=text((completed?"Completed":"Pending")+" ("+tasks.size()+")",17,completed?GREEN:CYAN,true);
+        heading.setPadding(0,dp(16),0,dp(7));
+        taskList.addView(heading);
+        if(completed&&!tasks.isEmpty()){
+            TextView hint=text("Uncheck a task to restore it to your home screen.",12,0xffb8c0d8,false);
+            hint.setPadding(0,0,0,dp(6));taskList.addView(hint);
         }
+        if(tasks.isEmpty()){
+            TextView empty=text(completed?"No completed tasks":"No pending tasks",14,0xffb8c0d8,false);
+            empty.setPadding(0,dp(4),0,dp(10));taskList.addView(empty);
+        }
+        for(int i=0;i<tasks.size();i++){
+            TaskListModel.Task t=tasks.get(i);
+            String id=t.id;
+            LinearLayout card=new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(8),dp(5),dp(8),dp(6));
+            card.setBackground(glassBox(completed?GREEN:CYAN,16));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
+            cp.bottomMargin=dp(7);taskList.addView(card,cp);
+
+            android.widget.CheckBox check=new android.widget.CheckBox(this);
+            check.setText(t.text);
+            check.setTextColor(completed?0xffa5f8c8:0xffffffff);
+            check.setTextSize(15);
+            check.setMinHeight(dp(48));
+            check.setButtonTintList(android.content.res.ColorStateList.valueOf(completed?GREEN:CYAN));
+            check.setChecked(completed);
+            if(completed)check.setPaintFlags(check.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
+            check.setOnCheckedChangeListener((view,checked)->{
+                Tasks.setDone(this,id,checked);
+                showTasks();
+                toast(checked?"Completed — restore below if needed":"Restored to home screen");
+            });
+            card.addView(check,new LinearLayout.LayoutParams(-1,-2));
+
+            LinearLayout actions=new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            card.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+            taskControl(actions,"Edit","Edit task",CYAN,true,()->editTask(id));
+            taskControl(actions,"↑","Move task up",PURPLE,i>0,()->{Tasks.move(this,id,-1);showTasks();});
+            taskControl(actions,"↓","Move task down",PURPLE,i<tasks.size()-1,()->{Tasks.move(this,id,1);showTasks();});
+            taskControl(actions,"Delete","Delete task",PINK,true,()->confirmTaskDelete(id));
+        }
+    }
+
+    private void taskControl(LinearLayout row,String label,String description,int tint,boolean enabled,Runnable action){
+        Button b=new Button(this);
+        b.setText(label);b.setAllCaps(false);b.setTextSize(12);
+        b.setTextColor(enabled?0xffffffff:0xff8995a7);
+        b.setMinimumWidth(0);b.setMinWidth(0);b.setPadding(0,0,0,0);
+        b.setBackground(glassBox(tint,12));
+        b.setContentDescription(description);b.setEnabled(enabled);b.setAlpha(enabled?1f:.45f);
+        b.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(44),1f);
+        bp.setMargins(dp(2),0,dp(2),0);row.addView(b,bp);
+    }
+
+    private void editTask(String id){
+        TaskListModel.Task task=Tasks.snapshot(this).find(id);
+        if(task==null){showTasks();return;}
+        EditText input=new EditText(this);
+        input.setText(task.text);
+        input.setTextColor(Color.WHITE);
+        input.setHint("Task description");
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setMinLines(2);input.setMaxLines(7);
+        input.setSelection(input.length());
+        LinearLayout holder=new LinearLayout(this);holder.setPadding(dp(20),dp(8),dp(20),0);
+        holder.addView(input,new LinearLayout.LayoutParams(-1,-2));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Edit task")
+            .setView(holder).setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
+        dialog.setOnShowListener(d->{
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                String value=input.getText().toString().trim();
+                if(value.isEmpty()){input.setError("Enter a task");return;}
+                if(Tasks.snapshot(this).find(id)==null){dialog.dismiss();showTasks();toast("Task no longer exists");return;}
+                Tasks.edit(this,id,value);
+                dialog.dismiss();showTasks();toast("Saved");
+            });
+            input.requestFocus();
+            if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        });
+        dialog.show();
+    }
+
+    private void confirmTaskDelete(String id){
+        TaskListModel.Task task=Tasks.snapshot(this).find(id);
+        if(task==null){showTasks();return;}
+        new AlertDialog.Builder(this).setTitle("Delete task?")
+            .setMessage(task.text+"\n\nThis removes the task from your saved list.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{
+                Tasks.remove(this,id);showTasks();toast("Deleted");
+            }).show();
     }
 
     private void addWidgetButton(String name, Class<?> type) {

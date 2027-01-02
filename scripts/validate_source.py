@@ -69,12 +69,15 @@ for expanded,compact in [('widget_holiday','widget_holiday_compact'),('widget_co
     structural={'holiday_next_section','holiday_month_rows'}
     assert layout_ids(expanded)-structural<=layout_ids(compact),(expanded,compact)
 assert {f'alarm_{part}{i}' for i in range(5) for part in ('row','time','label','toggle')}|{'alarm_page'}<=layout_ids('widget_alarm')
+assert {'todo_edit','todo_heading','todo_count','todo_progress','todo_list','todo_empty','todo_down','add'}<=layout_ids('widget_todo_scroll')
 assert {'calendar_prev','calendar_next','calendar_month_title'}<=layout_ids('widget_calendar')
 assert {'prayer_next_countdown'}|{f'prayer_remaining_cell{i}' for i in range(5)}<=layout_ids('widget_prayer_times')
 for name in ['calendar_info','clock_info','holiday_info','prayer_info','todo_info','life_alarm_info','composer_info']:
     info=ET.parse(res/'xml'/f'{name}.xml').getroot()
     assert int(info.get(ns+'minResizeWidth').removesuffix('dp'))<=116,name
 print('Verified compact layouts, five alarm control rows, month navigation and minimum resize widths.')
+assert any(p.get(ns+'name')=='android.permission.VIBRATE' for p in manifest.findall('uses-permission')), 'Alarm vibration permission missing'
+assert (main/'java/com/essential/widgets/AlarmSound.java').exists()
 
 
 # Optional post-build verification, executed in CI against the actual delivered APK.
@@ -95,8 +98,8 @@ if args.apk:
         compiled=read_manifest(apk.read('AndroidManifest.xml'))
     package=compiled.get('package')
     assert package=='com.essential.widgets',package
-    assert compiled.get(ns+'versionName')=='2.4',compiled.get(ns+'versionName')
-    assert compiled.get(ns+'versionCode')=='18',compiled.get(ns+'versionCode')
+    assert compiled.get(ns+'versionName')=='2.7',compiled.get(ns+'versionName')
+    assert compiled.get(ns+'versionCode')=='21',compiled.get(ns+'versionCode')
     def fqcn(name):
         if name.startswith('.'):return package+name
         if '.' not in name:return package+'.'+name
@@ -107,8 +110,8 @@ if args.apk:
     assert actual==wanted,('Compiled APK widget registration mismatch',sorted(wanted-actual),sorted(actual-wanted))
     required_components={
         'receiver': {package+'.LifeWidgets$LockAdmin', package+'.AlarmEngine$Receiver'},
-        'service': {package+'.LockAccess', package+'.AlarmEngine$RingService'},
-        'activity': {package+'.LifeSettings'},
+        'service': {package+'.LockAccess', package+'.AlarmEngine$RingService', package+'.TaskCollectionService'},
+        'activity': {package+'.LifeSettings',package+'.MainActivity',package+'.StudioActivity'},
     }
     for tag, expected in required_components.items():
         actual_components={fqcn(r.get(ns+'name')) for r in compiled.findall('./application/'+tag)}
@@ -142,4 +145,6 @@ if args.apk:
     assert package+'.LockAccess' in classes
     assert package+'.AlarmEngine$Receiver' in classes
     assert package+'.AlarmEngine$RingService' in classes
-    print('APK VERIFIED: version 2.4 (18), 45 manifest providers, all 45 compiled DEX classes, lock/alarm receivers and services, and settings.')
+    assert package+'.AlarmSound' in classes
+    assert {package+'.'+n for n in ('MainActivity','Tasks','TaskListModel','TaskCollectionService','StudioActivity','Glass','GlassTheme')}<=classes, 'Missing task or theme management classes'
+    print('APK VERIFIED: version 2.7 (21), all 45 widget providers and DEX classes, task and theme management, lock/alarm receivers and services, and settings.')

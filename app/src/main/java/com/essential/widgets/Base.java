@@ -14,14 +14,15 @@ import android.widget.RemoteViews;
 public abstract class Base extends AppWidgetProvider {
     int widgetId = -1;
     static int setting(Context c,int id,String key,int fallback) {
-        return prefs(c).getInt("widget."+id+"."+key,prefs(c).getInt(key,fallback));
+        return id<0?prefs(c).getInt(key,fallback):prefs(c).getInt(GlassTheme.key(id,key),prefs(c).getInt(key,fallback));
     }
     static int bounded(Context c,int id,String key,int fallback,int min,int max){
         return Math.min(max,Math.max(min,setting(c,id,key,fallback)));
     }
     static int widgetColor(Context c,int id){return setting(c,id,"textColor",prefs(c).contains("theme")?accent(c):0xffffffff);}
+    static int glassStyle(Context c,int id){return GlassTheme.clamp(setting(c,id,"glassStyle",0));}
     static android.graphics.Bitmap background(Context c,int id,int w,int h){
-        return Glass.render(c,w,h,bounded(c,id,"glassStyle",0,0,5),bounded(c,id,"opacity",75,0,100),
+        return Glass.render(c,w,h,glassStyle(c,id),bounded(c,id,"opacity",75,0,100),
             bounded(c,id,"radius",25,4,48),bounded(c,id,"thickness",65,0,100),bounded(c,id,"shadow",55,0,100),
             setting(c,id,"tint",0));
     }

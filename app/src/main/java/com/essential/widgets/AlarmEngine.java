@@ -10,11 +10,13 @@ import android.provider.Settings;
 import android.widget.Toast;
 import java.time.*;
 import java.util.Locale;
+import java.util.ArrayDeque;
+import java.util.List;
 
 /** Five user-owned alarm slots and one preset timer. Never reads another Clock app's data. */
 public final class AlarmEngine {
     static final int COUNT=LifeLogic.ALARM_COUNT, TIMER=LifeLogic.TIMER_ID;
-    static final String FIRE="com.essential.widgets.SMART_ALARM_FIRE",STOP="com.essential.widgets.SMART_ALARM_STOP";
+    static final String FIRE="com.essential.widgets.SMART_ALARM_FIRE",STOP="com.essential.widgets.SMART_ALARM_STOP", SNOOZE="com.essential.widgets.SMART_ALARM_SNOOZE";
     static final String CHANNEL="daily_widgets_ringing",FALLBACK="daily_widgets_alarm_alert";
     static final int NOTIFICATION=7340;
     static String k(int i,String part){return "smartAlarm."+i+"."+part;}
@@ -52,16 +54,28 @@ public final class AlarmEngine {
             manager(c).setAlarmClock(new AlarmManager.AlarmClockInfo(due,LifeWidgets.settings(c,"alarm",-1)),fire(c,LifeLogic.alarmWireId(i),due));return true;
         }catch(RuntimeException e){LifeData.put(c,k(i,"due"),0);return false;}
     }
+    static long snoozeAt(Context c,int i){return LifeData.lng(c,k(i,"snoozeDue"),0);}
+    static boolean snoozed(Context c,int i){return snoozeAt(c,i)>System.currentTimeMillis();}
+    static synchronized void cancelSnooze(Context c,int i){cancel(c,LifeLogic.snoozeWireId(i));LifeData.put(c,k(i,"snoozeDue"),0);}
+    static synchronized boolean armSnooze(Context c,int i,long due){
+        if(i<0||i>=COUNT||due<=System.currentTimeMillis()||!ready(c))return false;
+        int wire=LifeLogic.snoozeWireId(i);
+        cancel(c,wire);
+        try{LifeData.put(c,k(i,"snoozeDue"),due);
+            manager(c).setAlarmClock(new AlarmManager.AlarmClockInfo(due,LifeWidgets.settings(c,"alarm",-1)),fire(c,wire,due));return true;
+        }catch(RuntimeException e){LifeData.put(c,k(i,"snoozeDue"),0);return false;}
+    }
+    static boolean snooze(Context c,int i,int minutes){return minutes>0&&armSnooze(c,i,LifeLogic.snoozeDue(System.currentTimeMillis(),minutes));}
     static synchronized boolean toggle(Context c,int i){
         if(i<0||i>=COUNT)return false;
-        if(enabled(c,i)){LifeData.put(c,k(i,"enabled"),false);cancel(c,LifeLogic.alarmWireId(i));LifeData.put(c,k(i,"due"),0);return true;}
+        if(enabled(c,i)||snoozed(c,i)){LifeData.put(c,k(i,"enabled"),false);cancel(c,LifeLogic.alarmWireId(i));LifeData.put(c,k(i,"due"),0);cancelSnooze(c,i);return true;}
         if(!ready(c))return false;
-        LifeData.put(c,k(i,"enabled"),true);
+        cancelSnooze(c,i);LifeData.put(c,k(i,"enabled"),true);
         if(schedule(c,i))return true;
         LifeData.put(c,k(i,"enabled"),false);return false;
     }
     static void save(Context c,int i,int time,int repeat,String label){
-        LifeData.put(c,k(i,"time"),time);LifeData.put(c,k(i,"repeat"),repeat);LifeData.put(c,k(i,"label"),label);
+        cancelSnooze(c,i);LifeData.put(c,k(i,"time"),time);LifeData.put(c,k(i,"repeat"),repeat);LifeData.put(c,k(i,"label"),label);
         if(enabled(c,i))schedule(c,i);
     }
     static void ensureScheduled(Context c){
@@ -69,9 +83,14 @@ public final class AlarmEngine {
         for(int i=0;i<COUNT;i++)if(enabled(c,i)&&LifeData.lng(c,k(i,"due"),0)<=0)schedule(c,i);
     }
     static void refresh(Context c){Base.refresh(c,LifeWidgets.AlarmCard.class);Base.refresh(c,LifeWidgets.TimerCard.class);Base.refresh(c,LifeWidgets.ComposerCard.class);}
-    static void reschedule(Context c,String action){
+    static synchronized void reschedule(Context c,String action){
         if(Intent.ACTION_BOOT_COMPLETED.equals(action)){LifeData.put(c,"quickTimer.end",0);LifeData.put(c,"quickTimer.boot",-1);}
-        for(int i=0;i<COUNT;i++)if(enabled(c,i))schedule(c,i);
+        for(int i=0;i<COUNT;i++){
+            if(enabled(c,i))schedule(c,i);
+            long snooze=snoozeAt(c,i);
+            if(snooze>System.currentTimeMillis()){if(ready(c))armSnooze(c,i,snooze);}
+            else if(snooze>0)cancelSnooze(c,i);
+        }
         if(timerRemaining(c)>0&&ready(c)){
             try{manager(c).setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,timerEnd(c),fire(c,TIMER,timerEnd(c)));}
             catch(RuntimeException e){LifeData.put(c,"quickTimer.end",0);}
@@ -111,59 +130,147 @@ public final class AlarmEngine {
         fallback.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
         nm.createNotificationChannel(fallback);
     }
-    static Notification notification(Context c,String title,String channel){
-        return new Notification.Builder(c,channel).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(title).setContentText("Tap Stop to silence").setCategory(Notification.CATEGORY_ALARM)
-                .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true)
-                .setContentIntent(LifeWidgets.settings(c,"alarm",-1))
-                .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",stop(c)).build()).build();
+    static final class RingEvent{
+        final int slot;final String title;final long token;
+        RingEvent(int slot,String title){this.slot=slot;this.title=title;this.token=EVENT_TOKENS.incrementAndGet();}
     }
-    static void ring(Context c,String title){
+    private static final java.util.concurrent.atomic.AtomicLong EVENT_TOKENS=new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
+    static PendingIntent command(Context c,String action,RingEvent event){
+        Intent i=new Intent(c,Receiver.class).setAction(action).setData(Uri.parse("dailywidgets://ring/"+event.token+"/"+action))
+            .putExtra("token",event.token);
+        return PendingIntent.getBroadcast(c,561,i,LifeWidgets.FLAGS);
+    }
+    static Notification notification(Context c,RingEvent event,String channel,String message,boolean actions){
+        Notification.Builder b=new Notification.Builder(c,channel).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(event.title).setContentText(message).setCategory(Notification.CATEGORY_ALARM)
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setOnlyAlertOnce(true)
+            .setContentIntent(LifeWidgets.settings(c,"alarm",-1))
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",actions?command(c,STOP,event):stop(c)).build());
+        int minutes=AlarmSound.snooze(c,event.slot);
+        if(actions&&minutes>0)b.addAction(new Notification.Action.Builder(android.R.drawable.ic_lock_idle_alarm,"Snooze "+minutes+"m",command(c,SNOOZE,event)).build());
+        return b.build();
+    }
+    static void ring(Context c,String title,int slot){
         if(!alerts(c))return;channels(c);
-        try{c.startForegroundService(new Intent(c,RingService.class).putExtra("title",title));}
+        try{c.startForegroundService(new Intent(c,RingService.class).putExtra("title",title).putExtra("slot",slot));}
         catch(RuntimeException e){
-            try{((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIFICATION,notification(c,title,FALLBACK));}catch(RuntimeException ignored){}
+            try{((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIFICATION,notification(c,new RingEvent(slot,title),AlarmSound.volume(c,slot)==100&&!AlarmSound.gradual(c,slot)?FALLBACK:CHANNEL,"Alarm playback service unavailable • check settings",false));}catch(RuntimeException ignored){}
         }
     }
     public static final class Receiver extends BroadcastReceiver{
         @Override public void onReceive(Context c,Intent intent){
-            if(STOP.equals(intent.getAction())){
-                c.stopService(new Intent(c,RingService.class));((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTIFICATION);return;
+            String action=intent.getAction();
+            if(STOP.equals(action)||SNOOZE.equals(action)){
+                RingService service=RingService.live;
+                if(intent.hasExtra("token")){
+                    if(service!=null)service.control(intent.getLongExtra("token",0),SNOOZE.equals(action));
+                }else if(STOP.equals(action)){
+                    c.stopService(new Intent(c,RingService.class));
+                    ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTIFICATION);
+                }
+                return;
             }
-            if(!FIRE.equals(intent.getAction()))return;
-            int wire=intent.getIntExtra("id",-1),i=LifeLogic.alarmSlot(wire);long due=intent.getLongExtra("due",0);
+            if(!FIRE.equals(action))return;
+            int wire=intent.getIntExtra("id",-1),i=LifeLogic.alarmSlot(wire),sn=LifeLogic.snoozeSlot(wire);
+            long due=intent.getLongExtra("due",0),now=System.currentTimeMillis();
             if(wire==TIMER){
                 if(due<=0||due!=timerEnd(c)||SystemClock.elapsedRealtime()+1000<due)return;
-                LifeData.put(c,"quickTimer.end",0);ring(c,"Timer finished");
-            }else if(i>=0&&i<COUNT&&enabled(c,i)&&due>0&&due==LifeData.lng(c,k(i,"due"),0)&&System.currentTimeMillis()+1000>=due){
+                LifeData.put(c,"quickTimer.end",0);ring(c,"Timer finished",-1);
+            }else if(sn>=0){
+                if(due<=0||due!=snoozeAt(c,sn)||now+1000<due)return;
+                LifeData.put(c,k(sn,"snoozeDue"),0);
+                ring(c,label(c,sn)+" • Snoozed alarm",sn);
+            }else if(i>=0&&i<COUNT&&enabled(c,i)&&due>0&&due==LifeData.lng(c,k(i,"due"),0)&&now+1000>=due){
                 String title=label(c,i)+" • "+textTime(c,i);
+                cancelSnooze(c,i); // A new regular occurrence supersedes an outstanding snooze.
                 if(repeat(c,i)==0){LifeData.put(c,k(i,"enabled"),false);LifeData.put(c,k(i,"due"),0);}else schedule(c,i);
-                ring(c,title);
+                ring(c,title,i);
             }
             refresh(c);
         }
     }
+    /** A single ringing session at a time. Simultaneous alarms queue instead of overwriting each other's tone. */
     public static final class RingService extends Service{
-        MediaPlayer player;Handler handler=new Handler(Looper.getMainLooper());
+        static RingService live;
+        private final Handler handler=new Handler(Looper.getMainLooper());
+        private final ArrayDeque<RingEvent> queue=new ArrayDeque<>();
+        private MediaPlayer player;private Vibrator vibrator;private RingEvent event;
+        private List<Uri> sounds;private int candidate;
+        private long started;private int level;private boolean ramp;
+        @Override public void onCreate(){super.onCreate();live=this;}
         @Override public IBinder onBind(Intent i){return null;}
         @Override public int onStartCommand(Intent i,int flags,int id){
-            channels(this);String title=i==null?"Daily Widgets alarm":i.getStringExtra("title");
-            if(title==null)title="Daily Widgets alarm";
-            try{startForeground(NOTIFICATION,notification(this,title,CHANNEL));}
-            catch(RuntimeException e){stopSelf();return START_NOT_STICKY;}
-            // Do not stack simultaneous alarm audio. The later alarm updates the visible title.
-            if(player==null){
-                try{
-                    Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-                    if(sound==null)sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-                    player=new MediaPlayer();player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-                    player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);player.setDataSource(this,sound);player.setLooping(true);
-                    player.setOnPreparedListener(mp->{try{mp.start();}catch(RuntimeException ex){stopSelf();}});
-                    player.setOnErrorListener((mp,what,extra)->{stopSelf();return true;});player.prepareAsync();
-                }catch(Exception e){stopSelf();}
-            }
-            handler.removeCallbacksAndMessages(null);handler.postDelayed(this::stopSelf,120000L);return START_NOT_STICKY;
+            if(i==null){stopSelf();return START_NOT_STICKY;}
+            String title=i.getStringExtra("title");if(title==null)title="Daily Widgets alarm";
+            int slot=i.getIntExtra("slot",-1);if(!AlarmSound.valid(slot))slot=-1;
+            RingEvent incoming=new RingEvent(slot,title);
+            if(event==null){event=incoming;begin();}else queue.addLast(incoming);
+            return START_NOT_STICKY;
         }
-        @Override public void onDestroy(){handler.removeCallbacksAndMessages(null);if(player!=null){try{player.release();}catch(RuntimeException ignored){}player=null;}stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
+        private void begin(){
+            channels(this);
+            try{startForeground(NOTIFICATION,notification(this,event,CHANNEL,AlarmSound.snooze(this,event.slot)>0?"Tap Stop or Snooze":"Tap Stop to silence",true));}
+            catch(RuntimeException e){stopSelf();return;}
+            level=AlarmSound.volume(this,event.slot);ramp=AlarmSound.gradual(this,event.slot);
+            sounds=AlarmSound.candidates(this,event.slot);candidate=0;
+            started=SystemClock.elapsedRealtime();
+            if(AlarmSound.vibrate(this,event.slot)){
+                try{vibrator=(Vibrator)getSystemService(VIBRATOR_SERVICE);
+                    if(vibrator!=null&&vibrator.hasVibrator())vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0,650,450,650,900},0),AlarmSound.attributes());
+                }catch(RuntimeException ignored){}
+            }
+            // End even if decoding encounters an error.
+            handler.postDelayed(()->finishCurrent(),120000L);
+            playNext();
+        }
+        private void updateMessage(String msg){
+            if(event!=null)try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION,notification(this,event,CHANNEL,msg,true));}catch(RuntimeException ignored){}
+        }
+        private void releasePlayer(){MediaPlayer old=player;player=null;if(old!=null)try{old.release();}catch(RuntimeException ignored){}}
+        private void playNext(){
+            releasePlayer();
+            while(event!=null&&candidate<sounds.size()){
+                Uri sound=sounds.get(candidate++);
+                try{
+                    MediaPlayer mp=new MediaPlayer();player=mp;
+                    mp.setAudioAttributes(AlarmSound.attributes());mp.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
+                    mp.setDataSource(this,sound);mp.setLooping(true);
+                    mp.setOnPreparedListener(p->{
+                        if(player!=p||event==null)return;
+                        try{float gain=LifeLogic.alarmGain(level,ramp,0);p.setVolume(gain,gain);p.start();started=SystemClock.elapsedRealtime();if(ramp)handler.post(rampStep);}
+                        catch(RuntimeException ex){playNext();}
+                    });
+                    mp.setOnErrorListener((p,what,extra)->{if(player==p){handler.removeCallbacks(rampStep);playNext();}return true;});
+                    mp.prepareAsync();
+                    if(candidate>1)updateMessage("Selected sound unavailable • using fallback");
+                    return;
+                }catch(Exception e){releasePlayer();}
+            }
+            updateMessage("No playable alarm tone • check Sound Settings");
+        }
+        private final Runnable rampStep=new Runnable(){@Override public void run(){
+            MediaPlayer p=player;if(p==null||event==null)return;
+            long elapsed=SystemClock.elapsedRealtime()-started;float gain=LifeLogic.alarmGain(level,true,elapsed);
+            try{p.setVolume(gain,gain);}catch(RuntimeException ignored){}
+            if(elapsed<30000)handler.postDelayed(this,500);
+        }};
+        void control(long token,boolean snooze){
+            if(event==null||event.token!=token)return;
+            if(snooze){
+                int minutes=AlarmSound.snooze(this,event.slot);
+                if(minutes<=0||!AlarmEngine.snooze(this,event.slot,minutes)){updateMessage("Snooze could not be scheduled • check permissions");return;}
+            }
+            refresh(this);finishCurrent();
+        }
+        private void cleanup(){
+            handler.removeCallbacksAndMessages(null);releasePlayer();
+            if(vibrator!=null){try{vibrator.cancel();}catch(RuntimeException ignored){}vibrator=null;}
+        }
+        private void finishCurrent(){
+            cleanup();event=queue.pollFirst();
+            if(event==null){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+            else begin();
+        }
+        @Override public void onDestroy(){cleanup();queue.clear();event=null;if(live==this)live=null;stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
     }
 }

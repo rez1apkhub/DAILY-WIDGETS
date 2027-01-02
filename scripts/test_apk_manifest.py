@@ -92,15 +92,15 @@ def encode_manifest(root, utf8=True):
 def manifest():
     root = ET.parse(SRC).getroot()
     root.set("package", PACKAGE)
-    root.set(A+"versionCode", "18")
-    root.set(A+"versionName", "2.4")
+    root.set(A+"versionCode", "21")
+    root.set(A+"versionName", "2.7")
     root.find("application").set(A+"label", 'Alarm & Timer < Daily "Widgets" · বাংলা '+ "x"*130)
     return root
 
 
 def names(root):
     return sorted({PACKAGE+n.get(A+"name") for n in root.findall("application/receiver") if any(m.get(A+"name")=="android.appwidget.provider" for m in n.findall("meta-data"))}
-                  | {PACKAGE+"."+n for n in ("LifeWidgets$LockAdmin","LifeSettings","LockAccess","AlarmEngine$Receiver","AlarmEngine$RingService")})
+                  | {PACKAGE+"."+n for n in ("LifeWidgets$LockAdmin","LifeSettings","LockAccess","AlarmEngine$Receiver","AlarmEngine$RingService","AlarmSound","MainActivity","Tasks","TaskListModel","TaskCollectionService","StudioActivity","Glass","GlassTheme")})
 
 
 def fixture_dex(classes):
@@ -127,8 +127,8 @@ class ManifestTests(unittest.TestCase):
         for utf8 in [True, False]:
             expected = manifest()
             r = read_manifest(encode_manifest(expected, utf8))
-            self.assertEqual(r.get(A+"versionCode"), "18")
-            self.assertEqual(r.get(A+"versionName"), "2.4")
+            self.assertEqual(r.get(A+"versionCode"), "21")
+            self.assertEqual(r.get(A+"versionName"), "2.7")
             self.assertEqual(r.find("application").get(A+"label"), expected.find("application").get(A+"label"))
             self.assertEqual(names(r), names(expected))
 

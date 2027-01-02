@@ -219,16 +219,16 @@ public final class LifeWidgets {
                 int i=start+row;
                 boolean show=i<end;v.setViewVisibility(rows[row],show?View.VISIBLE:View.GONE);
                 if(!show)continue;
-                boolean enabled=AlarmEngine.enabled(c,i),scheduled=enabled&&warn.isEmpty()&&LifeData.lng(c,AlarmEngine.k(i,"due"),0)>System.currentTimeMillis();
+                boolean snoozed=AlarmEngine.snoozed(c,i),enabled=AlarmEngine.enabled(c,i),scheduled=enabled&&warn.isEmpty()&&LifeData.lng(c,AlarmEngine.k(i,"due"),0)>System.currentTimeMillis();
                 v.setTextViewText(times[row],AlarmEngine.textTime(c,i));
                 v.setTextViewTextSize(times[row],2,w<178?13:16);
                 v.setViewVisibility(labels[row],w<155?View.GONE:View.VISIBLE);
-                v.setTextViewText(labels[row],AlarmEngine.label(c,i)+" • "+AlarmEngine.repeatText(AlarmEngine.repeat(c,i)));
-                v.setTextViewText(toggles[row],scheduled?"ON":enabled?"WAIT":"OFF");v.setTextColor(toggles[row],scheduled?GREEN:enabled?0xffffbd69:0xffaac2ca);
+                v.setTextViewText(labels[row],snoozed?"Snoozed • "+LifeData.dateTime(AlarmEngine.snoozeAt(c,i)):AlarmEngine.label(c,i)+" • "+AlarmEngine.repeatText(AlarmEngine.repeat(c,i)));
+                v.setTextViewText(toggles[row],snoozed?(warn.isEmpty()?"SNZ":"WAIT"):scheduled?"ON":enabled?"WAIT":"OFF");v.setTextColor(toggles[row],snoozed?0xffffbd69:scheduled?GREEN:enabled?0xffffbd69:0xffaac2ca);
                 v.setTextViewTextSize(toggles[row],2,w<178?10:12);
                 v.setInt(toggles[row],"setBackgroundResource",scheduled?R.drawable.clock_today_glow:R.drawable.clock_week_cell);
                 v.setOnClickPendingIntent(toggles[row],tap(c,ACTION,i));
-                v.setContentDescription(toggles[row],"Alarm "+(i+1)+" "+AlarmEngine.textTime(c,i)+(enabled?", turn off":", turn on"));
+                v.setContentDescription(toggles[row],"Alarm "+(i+1)+" "+AlarmEngine.textTime(c,i)+((enabled||snoozed)?", turn off":", turn on"));
                 v.setOnClickPendingIntent(times[row],settings(c,"alarm",widgetId));v.setOnClickPendingIntent(labels[row],settings(c,"alarm",widgetId));
             }
             return v;
