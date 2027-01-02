@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p /tmp/daily-widget-checks
-          javac -d /tmp/daily-widget-checks app/src/main/java/com/essential/widgets/{WeekGrid,CalendarGrid,BanglaDate,PrayerSchedule,PrayerTable,BangladeshHolidays,LifeLogic,TaskListModel,GlassTheme}.java scripts/LogicChecks.java scripts/TaskChecks.java scripts/ThemeChecks.java
+          javac -d /tmp/daily-widget-checks app/src/main/java/com/essential/widgets/{WeekGrid,CalendarGrid,BanglaDate,PrayerSchedule,PrayerTable,BangladeshHolidays,LifeLogic,TaskListModel,TaskPaging,GlassTheme}.java scripts/LogicChecks.java scripts/TaskChecks.java scripts/ThemeChecks.java
           java -cp /tmp/daily-widget-checks com.essential.widgets.LogicChecks
           java -cp /tmp/daily-widget-checks com.essential.widgets.TaskChecks
           java -cp /tmp/daily-widget-checks com.essential.widgets.ThemeChecks
@@ -38,10 +38,10 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           python3 scripts/validate_source.py --apk "$APK"
           mkdir -p release-apk
-          cp "$APK" release-apk/DAILY-WIDGETS-V2.7.apk
-          sha256sum release-apk/DAILY-WIDGETS-V2.7.apk
+          cp "$APK" release-apk/DAILY-WIDGETS-V2.8.apk
+          sha256sum release-apk/DAILY-WIDGETS-V2.8.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: DAILY-WIDGETS-V2.7-run-${{ github.run_number }}
-          path: release-apk/DAILY-WIDGETS-V2.7.apk
+          name: DAILY-WIDGETS-V2.8-run-${{ github.run_number }}
+          path: release-apk/DAILY-WIDGETS-V2.8.apk
           if-no-files-found: error
